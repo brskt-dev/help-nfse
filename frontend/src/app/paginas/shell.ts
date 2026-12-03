@@ -21,6 +21,8 @@ import { AlterarSenhaDialog } from './alterar-senha';
         <a mat-button [routerLink]="linkAtual()" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: false }">
           <mat-icon>calendar_month</mat-icon> Mês atual
         </a>
+        <a mat-button routerLink="/clientes" routerLinkActive="ativo"><mat-icon>groups</mat-icon> Clientes</a>
+        <a mat-button routerLink="/servicos" routerLinkActive="ativo"><mat-icon>handyman</mat-icon> Serviços</a>
         <a mat-button routerLink="/recorrencias" routerLinkActive="ativo"><mat-icon>repeat</mat-icon> Recorrências</a>
         <a mat-button routerLink="/historico" routerLinkActive="ativo"><mat-icon>history</mat-icon> Histórico</a>
         <a mat-button routerLink="/emissor" routerLinkActive="ativo"><mat-icon>store</mat-icon> Emissor</a>
@@ -39,6 +41,8 @@ import { AlterarSenhaDialog } from './alterar-senha';
       <mat-menu #menu="matMenu">
         <div class="menu-usuario suave pequeno">{{ auth.sessao()?.email }}</div>
         <a mat-menu-item class="so-movel" [routerLink]="linkAtual()"><mat-icon>calendar_month</mat-icon> Mês atual</a>
+        <a mat-menu-item class="so-movel" routerLink="/clientes"><mat-icon>groups</mat-icon> Clientes</a>
+        <a mat-menu-item class="so-movel" routerLink="/servicos"><mat-icon>handyman</mat-icon> Serviços</a>
         <a mat-menu-item class="so-movel" routerLink="/recorrencias"><mat-icon>repeat</mat-icon> Recorrências</a>
         <a mat-menu-item class="so-movel" routerLink="/historico"><mat-icon>history</mat-icon> Histórico</a>
         <a mat-menu-item class="so-movel" routerLink="/emissor"><mat-icon>store</mat-icon> Emissor</a>
@@ -96,7 +100,7 @@ import { AlterarSenhaDialog } from './alterar-senha';
     .so-movel {
       display: none;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 1180px) {
       .links {
         display: none;
       }

@@ -105,7 +105,6 @@ public static partial class Validadores
     {
         var erros = new List<string>();
         if (string.IsNullOrWhiteSpace(r.Identificacao)) erros.Add("Informe a identificação interna.");
-        ValidarTomador(r.Tomador, erros);
         ValidarServico(r.Servico, erros, exigirCodigos: false);
         return erros;
     }

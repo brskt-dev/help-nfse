@@ -2,6 +2,10 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  Cliente,
+  ClienteResumo,
+  Servico,
+  ServicoResumo,
   Competencia,
   CompetenciaResumo,
   DadosServico,
@@ -21,9 +25,11 @@ import {
 } from './modelos';
 
 export interface SalvarRecorrencia {
-  identificacao: string;
-  tomador: DadosTomador;
-  servico: DadosServico;
+  identificacao: string | null;
+  clienteId: number;
+  servicoCatalogoId: number;
+  descricaoPersonalizada: string | null;
+  informacoesComplementaresPersonalizadas: string | null;
   camposVariaveis: string;
   referenciaServico: ReferenciaServico;
   observacoes: string | null;
@@ -44,12 +50,27 @@ export interface AtualizarNota {
 }
 
 export interface CriarAvulsa {
-  identificacao: string;
-  tomador: DadosTomador;
-  servico: DadosServico;
+  identificacao: string | null;
+  clienteId: number;
+  servicoCatalogoId: number;
+  descricao: string | null;
+  informacoesComplementares: string | null;
   valor: number | null;
   cenarioSimulacao: CenarioSimulacao | null;
   mesReferencia: string | null;
+}
+
+export interface SalvarCliente {
+  dados: DadosTomador;
+  issRetido: boolean;
+  observacoes: string | null;
+  versao: number | null;
+}
+
+export interface SalvarServico {
+  nome: string;
+  dados: DadosServico;
+  versao: number | null;
 }
 
 /** Cliente tipado da API. Todas as rotas exigem sessão autenticada, exceto /auth. */
@@ -67,6 +88,34 @@ export class Api {
   }
   salvarEmissor(dto: Omit<Emissor, 'configurado' | 'pendenciasConfirmacao' | 'atualizadoEm'>): Observable<Emissor> {
     return this.http.put<Emissor>('/api/emissor', dto);
+  }
+
+  // Clientes
+  clientes(incluirInativos = false): Observable<ClienteResumo[]> {
+    return this.http.get<ClienteResumo[]>('/api/clientes', { params: new HttpParams().set('incluirInativos', incluirInativos) });
+  }
+  cliente(id: number): Observable<Cliente> {
+    return this.http.get<Cliente>(`/api/clientes/${id}`);
+  }
+  salvarCliente(id: number | null, dto: SalvarCliente): Observable<Cliente> {
+    return id ? this.http.put<Cliente>(`/api/clientes/${id}`, dto) : this.http.post<Cliente>('/api/clientes', dto);
+  }
+  definirClienteAtivo(id: number, ativo: boolean): Observable<void> {
+    return this.http.post<void>(`/api/clientes/${id}/${ativo ? 'reativar' : 'desativar'}`, {});
+  }
+
+  // Serviços
+  servicos(incluirInativos = false): Observable<ServicoResumo[]> {
+    return this.http.get<ServicoResumo[]>('/api/servicos', { params: new HttpParams().set('incluirInativos', incluirInativos) });
+  }
+  servico(id: number): Observable<Servico> {
+    return this.http.get<Servico>(`/api/servicos/${id}`);
+  }
+  salvarServico(id: number | null, dto: SalvarServico): Observable<Servico> {
+    return id ? this.http.put<Servico>(`/api/servicos/${id}`, dto) : this.http.post<Servico>('/api/servicos', dto);
+  }
+  definirServicoAtivo(id: number, ativo: boolean): Observable<void> {
+    return this.http.post<void>(`/api/servicos/${id}/${ativo ? 'reativar' : 'desativar'}`, {});
   }
 
   // Recorrências

@@ -48,6 +48,8 @@ public static class ConfiguracaoServicos
         services.AddSingleton<IProvedorNfse, ProvedorSimulado>();
 
         services.AddScoped<EmissorServico>();
+        services.AddScoped<ClienteServico>();
+        services.AddScoped<ServicoCatalogoServico>();
         services.AddScoped<RecorrenciaServico>();
         services.AddScoped<CompetenciaServico>();
         services.AddScoped<NotaServico>();

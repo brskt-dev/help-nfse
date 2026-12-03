@@ -50,6 +50,15 @@ public sealed class PostgresServidor : IAsyncLifetime
         return ConnectionString(nome);
     }
 
+    /// <summary>Banco sem nenhuma migração aplicada (para testar migrações sobre dados legados).</summary>
+    public async Task<string> CriarBancoVazioAsync()
+    {
+        var nome = $"helpnfse_v_{Guid.NewGuid():N}"[..40];
+        await ExecutarAdminAsync($"CREATE DATABASE {nome}");
+        lock (_bancos) _bancos.Add(nome);
+        return ConnectionString(nome);
+    }
+
     private async Task ExecutarAdminAsync(string sql)
     {
         await using var conn = new NpgsqlConnection(_admin);

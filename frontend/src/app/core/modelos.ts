@@ -126,12 +126,56 @@ export interface Emissor {
   atualizadoEm?: string | null;
 }
 
+export interface ClienteResumo {
+  id: number;
+  nome: string;
+  documento: string;
+  email: string | null;
+  issRetido: boolean;
+  ativo: boolean;
+  recorrencias: number;
+}
+
+export interface Cliente {
+  id: number;
+  dados: DadosTomador;
+  issRetido: boolean;
+  ativo: boolean;
+  observacoes: string | null;
+  atualizadoEm: string;
+  versao: number;
+  recorrencias: RecorrenciaResumo[];
+}
+
+export interface ServicoResumo {
+  id: number;
+  nome: string;
+  descricao: string;
+  codigoTributacaoNacional: string | null;
+  codigoNbs: string | null;
+  ativo: boolean;
+  recorrencias: number;
+}
+
+export interface Servico {
+  id: number;
+  nome: string;
+  dados: DadosServico;
+  ativo: boolean;
+  atualizadoEm: string;
+  versao: number;
+  recorrencias: number;
+}
+
 export interface RecorrenciaResumo {
   id: number;
   identificacao: string;
   ativa: boolean;
+  clienteId: number | null;
   tomadorNome: string;
   tomadorDocumento: string;
+  servicoCatalogoId: number | null;
+  servicoNome: string | null;
   descricao: string;
   camposVariaveis: CamposVariaveisTexto;
   referenciaServico: ReferenciaServico;
@@ -153,6 +197,12 @@ export interface Recorrencia {
   id: number;
   identificacao: string;
   ativa: boolean;
+  clienteId: number | null;
+  clienteNome: string | null;
+  servicoCatalogoId: number | null;
+  servicoNome: string | null;
+  descricaoPersonalizada: string | null;
+  informacoesComplementaresPersonalizadas: string | null;
   tomador: DadosTomador;
   servico: DadosServico;
   camposVariaveis: CamposVariaveisTexto;

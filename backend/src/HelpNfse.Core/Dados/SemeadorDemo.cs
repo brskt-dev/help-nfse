@@ -14,14 +14,14 @@ namespace HelpNfse.Core.Dados;
 /// </summary>
 public static class SemeadorDemo
 {
-    private sealed record Cliente(
+    private sealed record ClienteDemo(
         string Identificacao, string Documento, string Nome, string Descricao, CamposVariaveis Variaveis,
         decimal?[] Valores, bool Ativa = true, string? Email = null, string? Info = null, bool IssRetido = false,
         ReferenciaServico Referencia = ReferenciaServico.MesAnterior);
 
     public static async Task<bool> SemearAsync(AppDbContext db, IProvedorNfse provedor, TimeProvider relogio, CancellationToken ct)
     {
-        if (await db.Emissores.AnyAsync(ct) || await db.Recorrencias.AnyAsync(ct)) return false;
+        if (await db.Emissores.AnyAsync(ct) || await db.Recorrencias.AnyAsync(ct) || await db.Clientes.AnyAsync(ct)) return false;
 
         var agora = relogio.GetUtcNow();
         var emissor = new Emissor
@@ -48,60 +48,85 @@ public static class SemeadorDemo
         db.Emissores.Add(emissor);
 
         // Valores das três competências anteriores (mais antiga → mais recente). null = sem linha naquele mês.
-        Cliente[] clientes =
+        ClienteDemo[] clientes =
         [
-            new("Clínica Vida Plena — monitoramento", "12345678000195", "Clínica Vida Plena Ltda (fictícia)",
+            new ClienteDemo("Clínica Vida Plena — monitoramento", "12345678000195", "Clínica Vida Plena Ltda (fictícia)",
                 "MONITORAMENTO ELETRÔNICO DE ALARME — MÊS DE REFERÊNCIA {MES_REFERENCIA}", CamposVariaveis.Nenhum, [148.20m, 148.20m, 152.68m],
                 Email: "financeiro@vidaplena.invalid"),
-            new("Escola Aprender Mais — alarme de incêndio", "23456789000195", "Escola Aprender Mais S/A (fictícia)",
+            new ClienteDemo("Escola Aprender Mais — alarme de incêndio", "23456789000195", "Escola Aprender Mais S/A (fictícia)",
                 "MONITORAMENTO ELETRÔNICO DE ALARME DE INCÊNDIO — VENCIMENTO DIA 30", CamposVariaveis.Nenhum, [294.46m, 294.46m, 294.46m],
                 Referencia: ReferenciaServico.MesmoMes),
-            new("Mercado Bom Preço — monitoramento", "34567890000130", "Mercado Bom Preço Ltda (fictícia)",
+            new ClienteDemo("Mercado Bom Preço — monitoramento", "34567890000130", "Mercado Bom Preço Ltda (fictícia)",
                 "Monitoramento eletrônico de alarme referente a {mes_referencia}", CamposVariaveis.Descricao, [310.00m, 335.50m, 318.90m]),
-            new("Ana Souza — residência", "12345678909", "Ana Souza (fictícia)",
+            new ClienteDemo("Ana Souza — residência", "12345678909", "Ana Souza (fictícia)",
                 "Monitoramento eletrônico de alarme residencial", CamposVariaveis.Nenhum, [99.90m, 99.90m, 109.90m]),
-            new("Condomínio Horizonte — monitoramento (ISS retido)", "45678901000175", "Condomínio Horizonte (fictício)",
+            new ClienteDemo("Condomínio Horizonte — monitoramento (ISS retido)", "45678901000175", "Condomínio Horizonte (fictício)",
                 "Monitoramento eletrônico de alarme — referência {referencia}", CamposVariaveis.InformacoesComplementares, [450.00m, 450.00m, 450.00m],
                 Info: "Pedido de compra nº (informar a cada mês)", IssRetido: true),
-            new("Bruno Lima — escritório", "98765432100", "Bruno Lima (fictício)",
+            new ClienteDemo("Bruno Lima — escritório", "98765432100", "Bruno Lima (fictício)",
                 "Monitoramento eletrônico de alarme", CamposVariaveis.Nenhum, [130.87m, 130.87m, 130.87m]),
-            new("Padaria Pão Quente — monitoramento", "12ABC345000188", "Padaria Pão Quente ME (fictícia, CNPJ alfanumérico)",
+            new ClienteDemo("Padaria Pão Quente — monitoramento", "12ABC345000188", "Padaria Pão Quente ME (fictícia, CNPJ alfanumérico)",
                 "Monitoramento eletrônico de alarme — mês de referência {mes_referencia}", CamposVariaveis.Nenhum, [null, 153.00m, 153.00m]),
-            new("Instituto Saber — monitoramento", "56789012000100", "Instituto Saber (fictício)",
+            new ClienteDemo("Instituto Saber — monitoramento", "56789012000100", "Instituto Saber (fictício)",
                 "Monitoramento eletrônico de alarme e CFTV — {mes_ano_referencia}", CamposVariaveis.Descricao, [null, null, 220.00m]),
-            new("Loja Antiga — contrato encerrado", "67890123000116", "Loja Antiga Comércio Ltda (fictícia)",
+            new ClienteDemo("Loja Antiga — contrato encerrado", "67890123000116", "Loja Antiga Comércio Ltda (fictícia)",
                 "Monitoramento eletrônico de alarme — referência {referencia}", CamposVariaveis.Nenhum, [180.00m, 180.00m, null], Ativa: false),
         ];
 
-        var recorrencias = clientes.Select(c => new Recorrencia
+        // Serviços do catálogo (códigos fiscais fictícios-plausíveis, a confirmar com o contador).
+        ServicoCatalogo NovoServico(string nome, string descricao) => new()
         {
-            Identificacao = c.Identificacao,
-            Ativa = c.Ativa,
-            Tomador = new DadosTomador
+            Nome = nome,
+            Descricao = descricao,
+            CodigoTributacaoNacional = "110201",
+            CodigoNbs = "118023000",
+            CodigoMunicipioPrestacao = "3501608",
+            TributacaoIssqn = TributacaoIssqn.OperacaoTributavel,
+            AliquotaIss = 2.00m,
+            CstIbsCbs = "000",
+            ClassificacaoTributariaIbsCbs = "000001",
+            IndicadorOperacaoIbsCbs = "030101",
+            CriadoEm = agora,
+            AtualizadoEm = agora,
+        };
+        var servicos = new Dictionary<string, ServicoCatalogo>
+        {
+            ["alarme"] = NovoServico("Monitoramento de alarme", "Monitoramento eletrônico de alarme — mês de referência {mes_referencia}"),
+            ["incendio"] = NovoServico("Monitoramento de alarme de incêndio", "MONITORAMENTO ELETRÔNICO DE ALARME DE INCÊNDIO — VENCIMENTO DIA 30"),
+            ["cftv"] = NovoServico("Monitoramento de alarme e CFTV", "Monitoramento eletrônico de alarme e CFTV — {mes_ano_referencia}"),
+        };
+        db.ServicosCatalogo.AddRange(servicos.Values);
+
+        var cadastroClientes = clientes.Select(c => new Cliente
+        {
+            Documento = c.Documento, Nome = c.Nome, Email = c.Email,
+            Endereco = new Endereco { CodigoMunicipio = "3501608", NomeMunicipio = "Americana", Uf = "SP" },
+            IssRetido = c.IssRetido,
+            Observacoes = "Cliente fictício de demonstração.",
+            CriadoEm = agora,
+            AtualizadoEm = agora,
+        }).ToList();
+        db.Clientes.AddRange(cadastroClientes);
+        await db.SaveChangesAsync(ct);
+
+        var recorrencias = clientes.Select((c, i) =>
+        {
+            var servico = c.Descricao.Contains("INCÊNDIO") ? servicos["incendio"] : c.Descricao.Contains("CFTV") ? servicos["cftv"] : servicos["alarme"];
+            var r = new Recorrencia
             {
-                Documento = c.Documento, Nome = c.Nome, Email = c.Email,
-                Endereco = new Endereco { CodigoMunicipio = "3501608", NomeMunicipio = "Americana", Uf = "SP" },
-            },
-            Servico = new DadosServico
-            {
-                Descricao = c.Descricao,
-                CodigoTributacaoNacional = "110201",
-                CodigoNbs = "118023000",
-                CodigoMunicipioPrestacao = "3501608",
-                TributacaoIssqn = TributacaoIssqn.OperacaoTributavel,
-                IssRetido = c.IssRetido,
-                AliquotaIss = c.IssRetido ? 2.00m : null,
-                CstIbsCbs = "000",
-                ClassificacaoTributariaIbsCbs = "000001",
-                IndicadorOperacaoIbsCbs = "030101",
-                InformacoesComplementares = c.Info,
-            },
-            CamposVariaveis = c.Variaveis,
-            ReferenciaServico = c.Referencia,
-            Observacoes = "Cadastro fictício de demonstração. Códigos fiscais a confirmar com o contador.",
-            CriadaEm = agora,
-            AtualizadaEm = agora,
-            DesativadaEm = c.Ativa ? null : agora,
+                Identificacao = c.Identificacao,
+                Ativa = c.Ativa,
+                DescricaoPersonalizada = c.Descricao == servico.Descricao ? null : c.Descricao,
+                InformacoesComplementaresPersonalizadas = c.Info,
+                CamposVariaveis = c.Variaveis,
+                ReferenciaServico = c.Referencia,
+                Observacoes = "Cadastro fictício de demonstração.",
+                CriadaEm = agora,
+                AtualizadaEm = agora,
+                DesativadaEm = c.Ativa ? null : agora,
+            };
+            Servicos.ComposicaoRecorrencia.Aplicar(r, cadastroClientes[i], servico);
+            return r;
         }).ToList();
         db.Recorrencias.AddRange(recorrencias);
         await db.SaveChangesAsync(ct);

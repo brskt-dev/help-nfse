@@ -95,6 +95,7 @@ var api = app.MapGroup("/api");
 api.MapAuthEndpoints();
 api.MapSistemaEndpoints();
 api.MapEmissorEndpoints();
+api.MapClienteServicoEndpoints();
 api.MapRecorrenciaEndpoints();
 api.MapCompetenciaEndpoints();
 api.MapNotaEndpoints();
