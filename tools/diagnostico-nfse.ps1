@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Baixa a documentação oficial (Swagger/OpenAPI) das APIs da NFS-e Nacional em PRODUÇÃO RESTRITA usando o
   certificado A1 (mTLS) e faz uma consulta inofensiva para registrar o formato de erro da Sefin.
