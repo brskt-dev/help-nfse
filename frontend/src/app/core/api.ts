@@ -20,6 +20,7 @@ import {
   RecorrenciaResumo,
   ResultadoLote,
   CenarioSimulacao,
+  PreviaDps,
   ReferenciaServico,
   Sistema,
 } from './modelos';
@@ -193,6 +194,9 @@ export class Api {
   }
   dadosEnviados(notaId: number, tentativaId: number): Observable<string> {
     return this.http.get(`/api/notas/${notaId}/tentativas/${tentativaId}/dados`, { responseType: 'text' });
+  }
+  previaDpsNacional(id: number): Observable<PreviaDps> {
+    return this.http.get<PreviaDps>(`/api/notas/${id}/dps-nacional`);
   }
   /** Download autenticado (cookie de sessão), sem expor o documento por URL pública. */
   baixar(url: string): Observable<Blob> {

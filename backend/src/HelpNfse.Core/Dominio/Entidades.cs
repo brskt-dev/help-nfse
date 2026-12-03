@@ -24,6 +24,11 @@ public class Emissor
     public long ProximoNumeroDps { get; set; } = 1;
     public RegraDataCompetencia RegraDataCompetencia { get; set; }
 
+    /// <summary>Totais aproximados de tributos (Lei 12.741/2012) na DPS. A confirmar com o contador.</summary>
+    public TipoTotaisTributos TotaisTributos { get; set; }
+    /// <summary>Percentual aproximado dos tributos do Simples Nacional (pTotTribSN). A confirmar com o contador.</summary>
+    public decimal? PercentualTributosSimples { get; set; }
+
     public DateTimeOffset AtualizadoEm { get; set; }
 }
 

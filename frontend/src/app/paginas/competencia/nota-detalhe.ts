@@ -22,7 +22,7 @@ import {
   textoParaValor,
   valorParaTexto,
 } from '../../core/formato';
-import { CenarioSimulacao, Endereco, NotaDetalhe, Tentativa, temCampo } from '../../core/modelos';
+import { CenarioSimulacao, Endereco, NotaDetalhe, PreviaDps, Tentativa, temCampo } from '../../core/modelos';
 import { CENARIOS, OPCOES_TRIBUTACAO, ROTULO_RESULTADO, ROTULO_STATUS_TRABALHO } from '../../core/rotulos';
 import { CamposServico, CamposTomador, formServico, formTomador, limpar } from '../../compartilhado/formularios';
 import { Downloads } from '../../compartilhado/download';
@@ -59,6 +59,8 @@ export class NotaDetalheDialog implements OnInit {
   protected readonly salvando = signal(false);
   protected readonly aba = signal(0);
   protected readonly dadosEnviados = signal<Record<number, string>>({});
+  protected readonly previa = signal<PreviaDps | null>(null);
+  protected readonly gerandoPrevia = signal(false);
   protected form: FormGroup | null = null;
 
   protected readonly cenarios = CENARIOS;
@@ -238,6 +240,22 @@ export class NotaDetalheDialog implements OnInit {
     this.api.dadosEnviados(n.id, t.id).subscribe((json) =>
       this.dadosEnviados.update((d) => ({ ...d, [t.id]: JSON.stringify(JSON.parse(json), null, 2) })),
     );
+  }
+
+  protected validarLeiauteNacional(): void {
+    const n = this.nota();
+    if (!n) return;
+    this.gerandoPrevia.set(true);
+    this.api.previaDpsNacional(n.id).subscribe({
+      next: (p) => {
+        this.previa.set(p);
+        this.gerandoPrevia.set(false);
+      },
+      error: (e) => {
+        this.erros.set([mensagemErro(e).titulo, ...mensagemErro(e).erros]);
+        this.gerandoPrevia.set(false);
+      },
+    });
   }
 
   protected pdf(): void {

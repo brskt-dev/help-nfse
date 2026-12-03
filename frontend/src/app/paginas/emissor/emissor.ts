@@ -9,7 +9,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Api } from '../../core/api';
 import { dataHoraBr, mensagemErro } from '../../core/formato';
 import { Emissor, Sistema } from '../../core/modelos';
-import { OPCOES_APURACAO, OPCOES_DATA_COMPETENCIA, OPCOES_REGIME_ESPECIAL, OPCOES_SIMPLES } from '../../core/rotulos';
+import { OPCOES_APURACAO, OPCOES_DATA_COMPETENCIA, OPCOES_REGIME_ESPECIAL, OPCOES_SIMPLES, OPCOES_TOTAIS_TRIBUTOS } from '../../core/rotulos';
 import { formEndereco, limpar } from '../../compartilhado/formularios';
 
 @Component({
@@ -83,6 +83,20 @@ import { formEndereco, limpar } from '../../compartilhado/formularios';
               </mat-select>
             </mat-form-field>
             <mat-form-field>
+              <mat-label>Totais aproximados de tributos (Lei 12.741)</mat-label>
+              <mat-select formControlName="totaisTributos">
+                @for (o of totais; track o.valor) {
+                  <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            @if (form.get('totaisTributos')!.value === 'PercentualSimplesNacional') {
+              <mat-form-field>
+                <mat-label>Percentual aproximado de tributos do Simples (%)</mat-label>
+                <input matInput formControlName="percentualTributosSimples" type="number" step="0.01" min="0" max="99.99" />
+              </mat-form-field>
+            }
+            <mat-form-field>
               <mat-label>Regime especial de tributação</mat-label>
               <mat-select formControlName="regimeEspecialTributacao">
                 @for (o of regimeEspecial; track o.valor) {
@@ -107,6 +121,7 @@ import { formEndereco, limpar } from '../../compartilhado/formularios';
             <mat-form-field>
               <mat-label>Série da DPS <span class="selo-confirmar">confirmar</span></mat-label>
               <input matInput formControlName="serieDps" maxlength="5" />
+              <mat-hint>1 a 49999 (aplicativo próprio). O Emissor Web usa 70000–79999</mat-hint>
             </mat-form-field>
             <mat-form-field>
               <mat-label>Próximo número da DPS</mat-label>
@@ -189,6 +204,7 @@ export class EmissorPagina implements OnInit {
   protected readonly apuracao = OPCOES_APURACAO;
   protected readonly regimeEspecial = OPCOES_REGIME_ESPECIAL;
   protected readonly regrasData = OPCOES_DATA_COMPETENCIA;
+  protected readonly totais = OPCOES_TOTAIS_TRIBUTOS;
 
   protected readonly form = this.fb.group({
     razaoSocial: ['', Validators.required],
@@ -204,6 +220,8 @@ export class EmissorPagina implements OnInit {
     serieDps: ['1', Validators.required],
     proximoNumeroDps: [1, [Validators.required, Validators.min(1)]],
     regraDataCompetencia: ['NaoDefinida'],
+    totaisTributos: ['NaoInformado'],
+    percentualTributosSimples: [null as number | null],
   });
 
   ngOnInit(): void {

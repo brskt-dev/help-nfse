@@ -239,6 +239,49 @@
         } @else {
           <p class="suave">Documentos ficam disponíveis após a emissão.</p>
         }
+        <h3>Leiaute nacional (homologação)</h3>
+        <p class="pequeno suave">
+          Gera o XML da DPS como seria enviado à NFS-e Nacional e confere com as regras oficiais e com o XSD da Produção
+          Restrita. Não assina e não envia nada.
+        </p>
+        <button mat-stroked-button (click)="validarLeiauteNacional()" [disabled]="gerandoPrevia()">
+          <mat-icon>fact_check</mat-icon> Validar no leiaute nacional
+        </button>
+        @if (previa(); as p) {
+          @if (p.errosRegras.length === 0 && p.errosEsquema.length === 0) {
+            <div class="aviso"><mat-icon>check_circle</mat-icon> XML válido no XSD oficial e nas regras verificáveis localmente.</div>
+          }
+          @if (p.errosRegras.length) {
+            <div class="aviso erro">
+              <mat-icon>rule</mat-icon>
+              <div>
+                <strong>Regras do leiaute:</strong>
+                <ul>
+                  @for (e of p.errosRegras; track e) {
+                    <li>{{ e }}</li>
+                  }
+                </ul>
+              </div>
+            </div>
+          }
+          @if (p.errosEsquema.length) {
+            <div class="aviso erro">
+              <mat-icon>schema</mat-icon>
+              <div>
+                <strong>Esquema XSD:</strong>
+                <ul>
+                  @for (e of p.errosEsquema; track e) {
+                    <li>{{ e }}</li>
+                  }
+                </ul>
+              </div>
+            </div>
+          }
+          <p class="pequeno suave">{{ p.observacao }} Identificador: {{ p.identificadorDps }}</p>
+          @if (p.xml) {
+            <pre class="json">{{ p.xml }}</pre>
+          }
+        }
         @if (n.identificadorDps) {
           <h3>DPS</h3>
           <dl class="dados">

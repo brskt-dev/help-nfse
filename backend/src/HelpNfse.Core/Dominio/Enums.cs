@@ -83,6 +83,19 @@ public enum RegraDataCompetencia
     DataDaEmissao,
 }
 
+/// <summary>
+/// Como informar os totais aproximados de tributos (Lei 12.741/2012) na DPS. Para ME/EPP o indicador
+/// "não informar" é proibido (E0712); usa-se o percentual aproximado do Simples Nacional. A confirmar com o contador.
+/// </summary>
+public enum TipoTotaisTributos
+{
+    NaoInformado,
+    /// <summary>indTotTrib = 0 (não permitido para ME/EPP).</summary>
+    NaoInformar,
+    /// <summary>pTotTribSN: percentual aproximado do total dos tributos da alíquota do Simples Nacional.</summary>
+    PercentualSimplesNacional,
+}
+
 /// <summary>Tributação do ISSQN da operação. A confirmar com o contador.</summary>
 public enum TributacaoIssqn
 {

@@ -56,6 +56,16 @@ export type RegimeEspecialTributacao =
   | 'ProfissionalAutonomo'
   | 'SociedadeDeProfissionais';
 export type ReferenciaServico = 'MesAnterior' | 'MesmoMes';
+export type TipoTotaisTributos = 'NaoInformado' | 'NaoInformar' | 'PercentualSimplesNacional';
+
+export interface PreviaDps {
+  identificadorDps: string;
+  numeroProvisorio: boolean;
+  errosRegras: string[];
+  errosEsquema: string[];
+  xml: string | null;
+  observacao: string;
+}
 export type RegraDataCompetencia = 'NaoDefinida' | 'UltimoDiaDoMes' | 'PrimeiroDiaDoMes' | 'DataDaEmissao';
 export type TributacaoIssqn =
   | 'NaoInformado'
@@ -122,6 +132,8 @@ export interface Emissor {
   serieDps: string;
   proximoNumeroDps: number;
   regraDataCompetencia: RegraDataCompetencia;
+  totaisTributos: TipoTotaisTributos;
+  percentualTributosSimples: number | null;
   pendenciasConfirmacao: string[];
   atualizadoEm?: string | null;
 }

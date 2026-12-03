@@ -49,6 +49,8 @@ public sealed record PrestadorDps
     public OpcaoSimplesNacional OpcaoSimplesNacional { get; init; }
     public RegimeApuracaoSimples RegimeApuracaoSimples { get; init; }
     public RegimeEspecialTributacao RegimeEspecialTributacao { get; init; }
+    public TipoTotaisTributos TotaisTributos { get; init; }
+    public decimal? PercentualTributosSimples { get; init; }
 }
 
 /// <summary>

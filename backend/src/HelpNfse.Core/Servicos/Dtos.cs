@@ -19,6 +19,8 @@ public sealed record EmissorDto(
     string SerieDps,
     long ProximoNumeroDps,
     RegraDataCompetencia RegraDataCompetencia,
+    TipoTotaisTributos TotaisTributos,
+    decimal? PercentualTributosSimples,
     List<string> PendenciasConfirmacao,
     DateTimeOffset? AtualizadoEm);
 
@@ -35,7 +37,9 @@ public sealed record SalvarEmissorDto(
     RegimeEspecialTributacao RegimeEspecialTributacao,
     string SerieDps,
     long ProximoNumeroDps,
-    RegraDataCompetencia RegraDataCompetencia);
+    RegraDataCompetencia RegraDataCompetencia,
+    TipoTotaisTributos TotaisTributos = TipoTotaisTributos.NaoInformado,
+    decimal? PercentualTributosSimples = null);
 
 // ---------- Recorrências ----------
 public sealed record RecorrenciaResumoDto(

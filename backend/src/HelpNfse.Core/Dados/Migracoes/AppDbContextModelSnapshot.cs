@@ -211,6 +211,11 @@ namespace HelpNfse.Core.Dados.Migracoes
                         .HasColumnType("character varying(40)")
                         .HasColumnName("opcao_simples_nacional");
 
+                    b.Property<decimal?>("PercentualTributosSimples")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("percentual_tributos_simples");
+
                     b.Property<long>("ProximoNumeroDps")
                         .HasColumnType("bigint")
                         .HasColumnName("proximo_numero_dps");
@@ -249,6 +254,12 @@ namespace HelpNfse.Core.Dados.Migracoes
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("telefone");
+
+                    b.Property<string>("TotaisTributos")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("totais_tributos");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Endereco", "HelpNfse.Core.Dominio.Emissor.Endereco#Endereco", b1 =>
                         {

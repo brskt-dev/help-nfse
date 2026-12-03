@@ -41,6 +41,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         builder.Properties<RegraDataCompetencia>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<TributacaoIssqn>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ReferenciaServico>().HaveConversion<string>().HaveMaxLength(20);
+        builder.Properties<TipoTotaisTributos>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<decimal>().HavePrecision(15, 2);
     }
 
@@ -60,6 +61,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.Email).HasMaxLength(150);
             e.Property(x => x.Telefone).HasMaxLength(20);
             e.Property(x => x.SerieDps).HasMaxLength(5);
+            e.Property(x => x.PercentualTributosSimples).HasPrecision(5, 2);
             e.ComplexProperty(x => x.Endereco, MapearEndereco);
         });
 

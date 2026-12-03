@@ -43,6 +43,8 @@ public static class SemeadorDemo
             SerieDps = "1",
             ProximoNumeroDps = 1,
             RegraDataCompetencia = RegraDataCompetencia.DataDaEmissao,
+            TotaisTributos = TipoTotaisTributos.PercentualSimplesNacional,
+            PercentualTributosSimples = 6.00m, // fictício: a confirmar com o contador
             AtualizadoEm = agora,
         };
         db.Emissores.Add(emissor);
