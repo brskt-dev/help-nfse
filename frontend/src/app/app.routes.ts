@@ -24,6 +24,16 @@ export const routes: Routes = [
         title: 'Competência — help-nfse',
       },
       {
+        path: 'clientes',
+        loadComponent: () => import('./paginas/cadastros/cadastros').then((m) => m.ClientesPagina),
+        title: 'Clientes — help-nfse',
+      },
+      {
+        path: 'servicos',
+        loadComponent: () => import('./paginas/cadastros/cadastros').then((m) => m.ServicosPagina),
+        title: 'Serviços — help-nfse',
+      },
+      {
         path: 'recorrencias',
         loadComponent: () => import('./paginas/recorrencias/recorrencias').then((m) => m.RecorrenciasPagina),
         title: 'Recorrências — help-nfse',

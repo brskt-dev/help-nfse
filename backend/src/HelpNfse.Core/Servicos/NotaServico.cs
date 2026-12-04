@@ -215,13 +215,35 @@ public sealed class NotaServico(AppDbContext db, TimeProvider relogio, IProvedor
         var comp = await db.Competencias.SingleOrDefaultAsync(c => c.Id == competenciaId, ct)
                    ?? throw ErroNegocio.NaoEncontrado("Competência");
         var agora = relogio.GetUtcNow();
-        var servico = Validadores.NormalizarServico(dto.Servico ?? new());
+        DadosTomador tomador;
+        DadosServico servico;
+        string identificacaoPadrao = "";
+        if (dto.ClienteId is not null || dto.ServicoCatalogoId is not null)
+        {
+            // Nota avulsa a partir do cadastro: nada precisa ser redigitado.
+            var cliente = await db.Clientes.SingleOrDefaultAsync(c => c.Id == dto.ClienteId, ct)
+                          ?? throw new ErroNegocio("Selecione o cliente.");
+            var cat = await db.ServicosCatalogo.SingleOrDefaultAsync(s => s.Id == dto.ServicoCatalogoId, ct)
+                      ?? throw new ErroNegocio("Selecione o serviço.");
+            tomador = cliente.ParaTomador();
+            servico = Validadores.NormalizarServico(cat.ParaDadosServico(cliente.IssRetido,
+                Formatos.Limpar(dto.Descricao), Formatos.Limpar(dto.InformacoesComplementares)));
+            identificacaoPadrao = $"{cliente.Nome} — {cat.Nome} (avulsa)";
+        }
+        else
+        {
+            tomador = Validadores.NormalizarTomador(dto.Tomador ?? new());
+            servico = Validadores.NormalizarServico(dto.Servico ?? new());
+        }
+        var identificacao = string.IsNullOrWhiteSpace(dto.Identificacao) ? identificacaoPadrao : dto.Identificacao.Trim();
         var n = new Nota
         {
             CompetenciaId = comp.Id,
             Origem = OrigemNota.Avulsa,
-            Identificacao = (dto.Identificacao ?? "").Trim(),
-            Tomador = Validadores.NormalizarTomador(dto.Tomador ?? new()),
+            ClienteId = dto.ClienteId,
+            ServicoCatalogoId = dto.ServicoCatalogoId,
+            Identificacao = identificacao.Length > 120 ? identificacao[..120] : identificacao,
+            Tomador = tomador,
             Servico = servico,
             DescricaoModelo = servico.Descricao,
             InformacoesComplementaresModelo = servico.InformacoesComplementares,
@@ -265,7 +287,11 @@ public sealed class NotaServico(AppDbContext db, TimeProvider relogio, IProvedor
                 ?? throw ErroNegocio.NaoEncontrado("Nota");
         GarantirEditavel(n);
         if (n.RecorrenciaId is null) throw ErroNegocio.Conflito("Nota avulsa não possui cadastro de recorrência.");
-        var r = await db.Recorrencias.SingleAsync(x => x.Id == n.RecorrenciaId, ct);
+        var r = await db.Recorrencias.Include(x => x.Cliente).Include(x => x.ServicoCatalogo)
+            .SingleAsync(x => x.Id == n.RecorrenciaId, ct);
+        if (r.Cliente is not null && r.ServicoCatalogo is not null) ComposicaoRecorrencia.Aplicar(r, r.Cliente, r.ServicoCatalogo);
+        n.ClienteId = r.ClienteId;
+        n.ServicoCatalogoId = r.ServicoCatalogoId;
         var nova = CompetenciaServico.CriarLinha(r, n.Competencia!, relogio.GetUtcNow());
         n.Identificacao = nova.Identificacao;
         n.Tomador = nova.Tomador;

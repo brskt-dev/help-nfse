@@ -105,7 +105,6 @@ public static partial class Validadores
     {
         var erros = new List<string>();
         if (string.IsNullOrWhiteSpace(r.Identificacao)) erros.Add("Informe a identificação interna.");
-        ValidarTomador(r.Tomador, erros);
         ValidarServico(r.Servico, erros, exigirCodigos: false);
         return erros;
     }
@@ -118,6 +117,12 @@ public static partial class Validadores
         if (!string.IsNullOrWhiteSpace(e.Email) && !Email().IsMatch(e.Email)) erros.Add("E-mail do emissor inválido.");
         ValidarEndereco(e.Endereco, "do emissor", erros, obrigatorio: true);
         if (!Serie().IsMatch(e.SerieDps ?? "")) erros.Add("Série da DPS deve ter de 1 a 5 dígitos.");
+        else if (int.Parse(e.SerieDps!) is < 1 or > 49999)
+            erros.Add("Série da DPS deve estar entre 1 e 49999 (faixa de aplicativo próprio; 70000–79999 é do Emissor Web).");
+        if (e.TotaisTributos == TipoTotaisTributos.PercentualSimplesNacional && e.PercentualTributosSimples is not (>= 0 and < 100))
+            erros.Add("Informe o percentual aproximado de tributos do Simples Nacional (0 a 99,99%).");
+        if (e.TotaisTributos == TipoTotaisTributos.NaoInformar && e.OpcaoSimplesNacional == OpcaoSimplesNacional.MeEpp)
+            erros.Add("Para ME/EPP o leiaute nacional não permite \"não informar\" os totais de tributos (E0712): use o percentual do Simples Nacional.");
         if (e.ProximoNumeroDps < 1) erros.Add("Próximo número da DPS deve ser maior que zero.");
         return erros;
     }
@@ -142,7 +147,8 @@ public static partial class Validadores
             p.Add("Regime de apuração do Simples Nacional não informado.");
         if (e.RegimeEspecialTributacao == RegimeEspecialTributacao.NaoInformado) p.Add("Regime especial de tributação não informado.");
         if (e.RegraDataCompetencia == RegraDataCompetencia.NaoDefinida) p.Add("Regra da data de competência da DPS não definida.");
-        if (string.IsNullOrWhiteSpace(e.InscricaoMunicipal)) p.Add("Inscrição municipal não informada (verificar se é exigida pelo município).");
+        if (string.IsNullOrWhiteSpace(e.InscricaoMunicipal)) p.Add("Inscrição municipal não informada (só deve ser informada se houver cadastro no CNC do município).");
+        if (e.TotaisTributos == TipoTotaisTributos.NaoInformado) p.Add("Forma de informar os totais aproximados de tributos (Lei 12.741/2012) não definida.");
         return p;
     }
 

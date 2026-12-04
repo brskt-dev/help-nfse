@@ -25,6 +25,124 @@ namespace HelpNfse.Core.Dados.Migracoes
 
             modelBuilder.HasSequence("simulador_numero_nfse");
 
+            modelBuilder.Entity("HelpNfse.Core.Dominio.Cliente", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTimeOffset>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("Documento")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("character varying(14)")
+                        .HasColumnName("documento");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("InscricaoMunicipal")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("inscricao_municipal");
+
+                    b.Property<bool>("IssRetido")
+                        .HasColumnType("boolean")
+                        .HasColumnName("iss_retido");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("nome");
+
+                    b.Property<string>("Observacoes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("observacoes");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("telefone");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Endereco", "HelpNfse.Core.Dominio.Cliente.Endereco#Endereco", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("Bairro")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("endereco_bairro");
+
+                            b1.Property<string>("Cep")
+                                .HasMaxLength(8)
+                                .HasColumnType("character varying(8)")
+                                .HasColumnName("endereco_cep");
+
+                            b1.Property<string>("CodigoMunicipio")
+                                .HasMaxLength(7)
+                                .HasColumnType("character varying(7)")
+                                .HasColumnName("endereco_codigo_municipio");
+
+                            b1.Property<string>("Complemento")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("endereco_complemento");
+
+                            b1.Property<string>("Logradouro")
+                                .HasMaxLength(150)
+                                .HasColumnType("character varying(150)")
+                                .HasColumnName("endereco_logradouro");
+
+                            b1.Property<string>("NomeMunicipio")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)")
+                                .HasColumnName("endereco_nome_municipio");
+
+                            b1.Property<string>("Numero")
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("endereco_numero");
+
+                            b1.Property<string>("Uf")
+                                .HasMaxLength(2)
+                                .HasColumnType("character varying(2)")
+                                .HasColumnName("endereco_uf");
+                        });
+
+                    b.HasKey("Id")
+                        .HasName("pk_clientes");
+
+                    b.HasIndex("Documento")
+                        .IsUnique()
+                        .HasDatabaseName("ix_clientes_documento");
+
+                    b.ToTable("clientes", (string)null);
+                });
+
             modelBuilder.Entity("HelpNfse.Core.Dominio.Competencia", b =>
                 {
                     b.Property<long>("Id")
@@ -93,6 +211,11 @@ namespace HelpNfse.Core.Dados.Migracoes
                         .HasColumnType("character varying(40)")
                         .HasColumnName("opcao_simples_nacional");
 
+                    b.Property<decimal?>("PercentualTributosSimples")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("percentual_tributos_simples");
+
                     b.Property<long>("ProximoNumeroDps")
                         .HasColumnType("bigint")
                         .HasColumnName("proximo_numero_dps");
@@ -131,6 +254,12 @@ namespace HelpNfse.Core.Dados.Migracoes
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("telefone");
+
+                    b.Property<string>("TotaisTributos")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("totais_tributos");
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Endereco", "HelpNfse.Core.Dominio.Emissor.Endereco#Endereco", b1 =>
                         {
@@ -263,6 +392,10 @@ namespace HelpNfse.Core.Dados.Migracoes
                         .HasColumnType("character varying(80)")
                         .HasColumnName("chave_acesso");
 
+                    b.Property<long?>("ClienteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cliente_id");
+
                     b.Property<long>("CompetenciaId")
                         .HasColumnType("bigint")
                         .HasColumnName("competencia_id");
@@ -340,6 +473,10 @@ namespace HelpNfse.Core.Dados.Migracoes
                         .HasMaxLength(5)
                         .HasColumnType("character varying(5)")
                         .HasColumnName("serie_dps");
+
+                    b.Property<long?>("ServicoCatalogoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("servico_catalogo_id");
 
                     b.Property<string>("Situacao")
                         .IsRequired()
@@ -513,6 +650,9 @@ namespace HelpNfse.Core.Dados.Migracoes
                     b.HasKey("Id")
                         .HasName("pk_notas");
 
+                    b.HasIndex("ClienteId")
+                        .HasDatabaseName("ix_notas_cliente_id");
+
                     b.HasIndex("IdentificadorDps")
                         .IsUnique()
                         .HasDatabaseName("ix_notas_identificador_dps")
@@ -520,6 +660,9 @@ namespace HelpNfse.Core.Dados.Migracoes
 
                     b.HasIndex("RecorrenciaId")
                         .HasDatabaseName("ix_notas_recorrencia_id");
+
+                    b.HasIndex("ServicoCatalogoId")
+                        .HasDatabaseName("ix_notas_servico_catalogo_id");
 
                     b.HasIndex("Situacao")
                         .HasDatabaseName("ix_notas_situacao");
@@ -553,6 +696,10 @@ namespace HelpNfse.Core.Dados.Migracoes
                         .HasColumnType("integer")
                         .HasColumnName("campos_variaveis");
 
+                    b.Property<long?>("ClienteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cliente_id");
+
                     b.Property<DateTimeOffset>("CriadaEm")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("criada_em");
@@ -561,11 +708,21 @@ namespace HelpNfse.Core.Dados.Migracoes
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("desativada_em");
 
+                    b.Property<string>("DescricaoPersonalizada")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("descricao_personalizada");
+
                     b.Property<string>("Identificacao")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
                         .HasColumnName("identificacao");
+
+                    b.Property<string>("InformacoesComplementaresPersonalizadas")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("informacoes_complementares_personalizadas");
 
                     b.Property<string>("Observacoes")
                         .HasMaxLength(1000)
@@ -577,6 +734,10 @@ namespace HelpNfse.Core.Dados.Migracoes
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("referencia_servico");
+
+                    b.Property<long?>("ServicoCatalogoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("servico_catalogo_id");
 
                     b.Property<uint>("Versao")
                         .IsConcurrencyToken()
@@ -730,11 +891,117 @@ namespace HelpNfse.Core.Dados.Migracoes
                     b.HasKey("Id")
                         .HasName("pk_recorrencias");
 
+                    b.HasIndex("ClienteId")
+                        .HasDatabaseName("ix_recorrencias_cliente_id");
+
                     b.HasIndex("Identificacao")
                         .IsUnique()
                         .HasDatabaseName("ix_recorrencias_identificacao");
 
+                    b.HasIndex("ServicoCatalogoId")
+                        .HasDatabaseName("ix_recorrencias_servico_catalogo_id");
+
                     b.ToTable("recorrencias", (string)null);
+                });
+
+            modelBuilder.Entity("HelpNfse.Core.Dominio.ServicoCatalogo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal?>("AliquotaIss")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("aliquota_iss");
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("ativo");
+
+                    b.Property<DateTimeOffset>("AtualizadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("atualizado_em");
+
+                    b.Property<string>("ClassificacaoTributariaIbsCbs")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("classificacao_tributaria_ibs_cbs");
+
+                    b.Property<string>("CodigoMunicipioPrestacao")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("codigo_municipio_prestacao");
+
+                    b.Property<string>("CodigoNbs")
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)")
+                        .HasColumnName("codigo_nbs");
+
+                    b.Property<string>("CodigoTributacaoMunicipal")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("codigo_tributacao_municipal");
+
+                    b.Property<string>("CodigoTributacaoNacional")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("codigo_tributacao_nacional");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em");
+
+                    b.Property<string>("CstIbsCbs")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("cst_ibs_cbs");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("IndicadorOperacaoIbsCbs")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("indicador_operacao_ibs_cbs");
+
+                    b.Property<string>("InformacoesComplementares")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("informacoes_complementares");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("nome");
+
+                    b.Property<string>("TributacaoIssqn")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tributacao_issqn");
+
+                    b.Property<uint>("Versao")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_servicos");
+
+                    b.HasIndex("Nome")
+                        .IsUnique()
+                        .HasDatabaseName("ix_servicos_nome");
+
+                    b.ToTable("servicos", (string)null);
                 });
 
             modelBuilder.Entity("HelpNfse.Core.Dominio.StatusWorker", b =>
@@ -1280,6 +1547,12 @@ namespace HelpNfse.Core.Dados.Migracoes
 
             modelBuilder.Entity("HelpNfse.Core.Dominio.Nota", b =>
                 {
+                    b.HasOne("HelpNfse.Core.Dominio.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_notas_clientes_cliente_id");
+
                     b.HasOne("HelpNfse.Core.Dominio.Competencia", "Competencia")
                         .WithMany("Notas")
                         .HasForeignKey("CompetenciaId")
@@ -1293,9 +1566,34 @@ namespace HelpNfse.Core.Dados.Migracoes
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_notas_recorrencias_recorrencia_id");
 
+                    b.HasOne("HelpNfse.Core.Dominio.ServicoCatalogo", null)
+                        .WithMany()
+                        .HasForeignKey("ServicoCatalogoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_notas_servicos_servico_catalogo_id");
+
                     b.Navigation("Competencia");
 
                     b.Navigation("Recorrencia");
+                });
+
+            modelBuilder.Entity("HelpNfse.Core.Dominio.Recorrencia", b =>
+                {
+                    b.HasOne("HelpNfse.Core.Dominio.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_recorrencias_clientes_cliente_id");
+
+                    b.HasOne("HelpNfse.Core.Dominio.ServicoCatalogo", "ServicoCatalogo")
+                        .WithMany()
+                        .HasForeignKey("ServicoCatalogoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_recorrencias_servicos_catalogo_servico_catalogo_id");
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("ServicoCatalogo");
                 });
 
             modelBuilder.Entity("HelpNfse.Core.Dominio.TentativaEmissao", b =>

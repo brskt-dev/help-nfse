@@ -27,6 +27,8 @@ public static class ConstrutorDps
         OpcaoSimplesNacional = e.OpcaoSimplesNacional,
         RegimeApuracaoSimples = e.RegimeApuracaoSimples,
         RegimeEspecialTributacao = e.RegimeEspecialTributacao,
+        TotaisTributos = e.TotaisTributos,
+        PercentualTributosSimples = e.PercentualTributosSimples,
     };
 
     public static DadosDps Construir(Nota nota, Competencia comp, Emissor emissor, IProvedorNfse provedor,

@@ -54,9 +54,16 @@ public sealed class CompetenciaServico(AppDbContext db, TimeProvider relogio)
 
             var existentes = await db.Notas.Where(n => n.CompetenciaId == comp.Id && n.RecorrenciaId != null)
                 .Select(n => n.RecorrenciaId!.Value).ToListAsync(ct);
-            var novas = await db.Recorrencias.Where(r => r.Ativa && !existentes.Contains(r.Id)).ToListAsync(ct);
+            var novas = await db.Recorrencias.Include(r => r.Cliente).Include(r => r.ServicoCatalogo)
+                .Where(r => r.Ativa && !existentes.Contains(r.Id)).ToListAsync(ct);
 
-            foreach (var r in novas) db.Notas.Add(CriarLinha(r, comp, agora));
+            foreach (var r in novas)
+            {
+                // Garante que a cópia usada reflita o cadastro atual do cliente e do serviço.
+                if (r.Cliente is not null && r.ServicoCatalogo is not null)
+                    ComposicaoRecorrencia.Aplicar(r, r.Cliente, r.ServicoCatalogo);
+                db.Notas.Add(CriarLinha(r, comp, agora));
+            }
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }
@@ -71,6 +78,8 @@ public sealed class CompetenciaServico(AppDbContext db, TimeProvider relogio)
         {
             CompetenciaId = comp.Id,
             RecorrenciaId = r.Id,
+            ClienteId = r.ClienteId,
+            ServicoCatalogoId = r.ServicoCatalogoId,
             Origem = OrigemNota.Recorrencia,
             Identificacao = r.Identificacao,
             Tomador = r.Tomador.Copiar(),

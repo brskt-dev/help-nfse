@@ -1,20 +1,23 @@
-import { Component, inject, input, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
-import { brl, mensagemErro, mesAnoIso, mesCurto } from '../../core/formato';
+import { brl, documento, mensagemErro, mesAnoIso, mesCurto } from '../../core/formato';
 import { OPCOES_REFERENCIA } from '../../core/rotulos';
-import { camposParaTexto, Recorrencia, ReferenciaServico, temCampo } from '../../core/modelos';
-import { CamposServico, CamposTomador, formServico, formTomador, limpar } from '../../compartilhado/formularios';
+import { camposParaTexto, ClienteResumo, Recorrencia, ReferenciaServico, ServicoResumo, temCampo } from '../../core/modelos';
 import { SituacaoBadge } from '../../compartilhado/situacao';
+import { ClienteDialog } from '../cadastros/cliente-dialog';
+import { ServicoDialog } from '../cadastros/servico-dialog';
 
+/** Recorrência = cliente + serviço (escolhidos do cadastro) + o que muda por mês. */
 @Component({
   selector: 'app-recorrencia-form',
   imports: [
@@ -26,8 +29,6 @@ import { SituacaoBadge } from '../../compartilhado/situacao';
     MatIconModule,
     MatInputModule,
     MatSelectModule,
-    CamposTomador,
-    CamposServico,
     SituacaoBadge,
   ],
   template: `
@@ -48,31 +49,56 @@ import { SituacaoBadge } from '../../compartilhado/situacao';
 
       <form [formGroup]="form" (ngSubmit)="salvar()">
         <fieldset class="secao">
-          <legend>Identificação</legend>
+          <legend>Cliente e serviço</legend>
+          <div class="escolha">
+            <mat-form-field>
+              <mat-label>Cliente</mat-label>
+              <mat-select formControlName="clienteId">
+                @for (c of clientes(); track c.id) {
+                  <mat-option [value]="c.id">{{ c.nome }} — {{ doc(c.documento) }}{{ c.issRetido ? ' (retém ISS)' : '' }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button mat-stroked-button type="button" (click)="novoCliente()"><mat-icon>person_add</mat-icon> Novo cliente</button>
+          </div>
+          <div class="escolha">
+            <mat-form-field>
+              <mat-label>Serviço</mat-label>
+              <mat-select formControlName="servicoCatalogoId">
+                @for (s of servicos(); track s.id) {
+                  <mat-option [value]="s.id">{{ s.nome }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button mat-stroked-button type="button" (click)="novoServico()"><mat-icon>add</mat-icon> Novo serviço</button>
+          </div>
+          @if (servicoEscolhido(); as s) {
+            <p class="pequeno suave">Descrição padrão do serviço: <em>{{ s.descricao }}</em></p>
+          }
           <div class="grade-form">
             <mat-form-field class="largo">
-              <mat-label>Identificação interna</mat-label>
-              <input matInput formControlName="identificacao" placeholder="Ex.: Clínica X — consultoria mensal" />
+              <mat-label>Descrição própria desta recorrência (opcional)</mat-label>
+              <textarea matInput formControlName="descricaoPersonalizada" rows="2"
+                placeholder="Deixe vazio para usar a descrição padrão do serviço"></textarea>
+              <mat-hint>Aceita marcadores, ex.: MÊS DE REFERÊNCIA {{ '{MES_REFERENCIA}' }}</mat-hint>
+            </mat-form-field>
+            <mat-form-field class="largo">
+              <mat-label>Informações complementares próprias (opcional)</mat-label>
+              <textarea matInput formControlName="informacoesComplementaresPersonalizadas" rows="2"></textarea>
+            </mat-form-field>
+            <mat-form-field class="largo">
+              <mat-label>Identificação interna (opcional)</mat-label>
+              <input matInput formControlName="identificacao" [placeholder]="identificacaoSugerida()" />
+              <mat-hint>Vazio: "{{ identificacaoSugerida() }}"</mat-hint>
             </mat-form-field>
           </div>
-        </fieldset>
-        <fieldset class="secao">
-          <legend>Tomador</legend>
-          <app-campos-tomador [grupo]="$any(form.get('tomador'))" />
-        </fieldset>
-        <fieldset class="secao">
-          <legend>Serviço e parâmetros fiscais</legend>
-          <p class="pequeno suave">
-            Campos marcados com <span class="selo-confirmar">confirmar</span> dependem de orientação do contador. O sistema não deduz regras fiscais.
-          </p>
-          <app-campos-servico [grupo]="$any(form.get('servico'))" [mostrarMarcadores]="true" />
         </fieldset>
         <fieldset class="secao">
           <legend>Mês do serviço e campos variáveis</legend>
           <div class="grade-form">
             <mat-form-field>
               <mat-label>Mês de referência do serviço</mat-label>
-              <mat-select [formControl]="$any(form.get('referenciaServico'))">
+              <mat-select formControlName="referenciaServico">
                 @for (o of opcoesReferencia; track o.valor) {
                   <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
                 }
@@ -104,7 +130,7 @@ import { SituacaoBadge } from '../../compartilhado/situacao';
           </div>
         }
         <div class="botoes">
-          <p class="pequeno suave">Alterações aqui não modificam competências já abertas nem notas emitidas.</p>
+          <p class="pequeno suave">Alterações aqui não modificam meses já abertos nem notas emitidas.</p>
           <span class="espaco"></span>
           <a mat-button routerLink="/recorrencias">Cancelar</a>
           <button mat-flat-button type="submit" [disabled]="salvando()">Salvar</button>
@@ -112,6 +138,17 @@ import { SituacaoBadge } from '../../compartilhado/situacao';
       </form>
 
       @if (rec(); as r) {
+        <fieldset class="secao">
+          <legend>Dados que serão usados nos próximos meses</legend>
+          <dl class="dados">
+            <dt>Tomador</dt>
+            <dd>{{ r.tomador.nome }} — {{ doc(r.tomador.documento) }}</dd>
+            <dt>Descrição</dt>
+            <dd>{{ r.servico.descricao }}</dd>
+            <dt>Códigos</dt>
+            <dd>cTribNac {{ r.servico.codigoTributacaoNacional || '—' }} · NBS {{ r.servico.codigoNbs || '—' }} · ISS {{ r.servico.issRetido ? 'retido' : 'não retido' }}</dd>
+          </dl>
+        </fieldset>
         <fieldset class="secao">
           <legend>Histórico desta recorrência (por mês de emissão)</legend>
           @for (h of r.historico; track h.notaId) {
@@ -129,6 +166,19 @@ import { SituacaoBadge } from '../../compartilhado/situacao';
     </div>
   `,
   styles: `
+    .escolha {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      mat-form-field {
+        flex: 1;
+        min-width: 260px;
+      }
+      button {
+        margin-top: 8px;
+      }
+    }
     .checks {
       display: flex;
       gap: 16px;
@@ -142,6 +192,18 @@ import { SituacaoBadge } from '../../compartilhado/situacao';
       margin-bottom: 24px;
       .espaco {
         flex: 1;
+      }
+    }
+    .dados {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 4px 12px;
+      margin: 0;
+      dt {
+        color: var(--texto-suave);
+      }
+      dd {
+        margin: 0;
       }
     }
     .hist {
@@ -164,55 +226,121 @@ export class RecorrenciaFormPagina implements OnInit {
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly rota = inject(ActivatedRoute);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   protected readonly rec = signal<Recorrencia | null>(null);
+  protected readonly clientes = signal<ClienteResumo[]>([]);
+  protected readonly servicos = signal<ServicoResumo[]>([]);
   protected readonly erros = signal<string[]>([]);
   protected readonly salvando = signal(false);
   protected readonly brl = brl;
+  protected readonly doc = documento;
   protected readonly mesCurto = mesCurto;
   protected readonly mesAno = mesAnoIso;
   protected readonly opcoesReferencia = OPCOES_REFERENCIA;
 
   protected readonly variaveis = this.fb.nonNullable.group({ Descricao: false, InformacoesComplementares: false });
   protected readonly form = this.fb.group({
-    identificacao: ['', Validators.required],
-    tomador: formTomador(this.fb),
-    servico: formServico(this.fb),
-    observacoes: [''],
+    clienteId: [null as number | null],
+    servicoCatalogoId: [null as number | null],
+    descricaoPersonalizada: [''],
+    informacoesComplementaresPersonalizadas: [''],
+    identificacao: [''],
     referenciaServico: ['MesAnterior' as ReferenciaServico],
+    observacoes: [''],
+  });
+  private readonly valores = signal(this.form.getRawValue());
+  protected readonly servicoEscolhido = computed(() => this.servicos().find((s) => s.id === this.valores().servicoCatalogoId));
+  protected readonly identificacaoSugerida = computed(() => {
+    const c = this.clientes().find((x) => x.id === this.valores().clienteId);
+    const s = this.servicoEscolhido();
+    return c && s ? `${c.nome} — ${s.nome}` : 'Cliente — Serviço';
   });
 
+  constructor() {
+    this.form.valueChanges.subscribe(() => this.valores.set(this.form.getRawValue()));
+  }
+
   ngOnInit(): void {
+    this.carregarListas();
     const id = Number(this.id());
     if (id) {
       this.api.recorrencia(id).subscribe((r) => this.preencher(r));
     } else {
-      this.api.emissor().subscribe((e) => {
-        if (e.endereco.codigoMunicipio) this.form.get('servico.codigoMunicipioPrestacao')?.setValue(e.endereco.codigoMunicipio);
-      });
+      const cliente = Number(this.rota.snapshot.queryParamMap.get('cliente'));
+      if (cliente) this.form.patchValue({ clienteId: cliente });
     }
+  }
+
+  private carregarListas(): void {
+    this.api.clientes(false).subscribe((l) => this.clientes.set(l));
+    this.api.servicos(false).subscribe((l) => this.servicos.set(l));
   }
 
   private preencher(r: Recorrencia): void {
     this.rec.set(r);
-    this.form.setControl('tomador', formTomador(this.fb, r.tomador));
-    this.form.setControl('servico', formServico(this.fb, r.servico));
-    this.form.patchValue({ identificacao: r.identificacao, observacoes: r.observacoes ?? '', referenciaServico: r.referenciaServico });
+    this.form.patchValue({
+      clienteId: r.clienteId,
+      servicoCatalogoId: r.servicoCatalogoId,
+      descricaoPersonalizada: r.descricaoPersonalizada ?? '',
+      informacoesComplementaresPersonalizadas: r.informacoesComplementaresPersonalizadas ?? '',
+      identificacao: r.identificacao,
+      referenciaServico: r.referenciaServico,
+      observacoes: r.observacoes ?? '',
+    });
     this.variaveis.setValue({
       Descricao: temCampo(r.camposVariaveis, 'Descricao'),
       InformacoesComplementares: temCampo(r.camposVariaveis, 'InformacoesComplementares'),
     });
+    // Cliente/serviço inativos continuam visíveis na recorrência que já os usa.
+    if (r.clienteId && !this.clientes().some((c) => c.id === r.clienteId))
+      this.api.clientes(true).subscribe((l) => this.clientes.set(l.filter((c) => c.ativo || c.id === r.clienteId)));
+    if (r.servicoCatalogoId && !this.servicos().some((s) => s.id === r.servicoCatalogoId))
+      this.api.servicos(true).subscribe((l) => this.servicos.set(l.filter((s) => s.ativo || s.id === r.servicoCatalogoId)));
+  }
+
+  protected novoCliente(): void {
+    this.dialog
+      .open(ClienteDialog, { data: { id: null }, width: '760px', maxWidth: '100vw', autoFocus: false })
+      .afterClosed()
+      .subscribe((c) => {
+        if (!c) return;
+        this.api.clientes(false).subscribe((l) => {
+          this.clientes.set(l);
+          this.form.patchValue({ clienteId: c.id });
+        });
+      });
+  }
+
+  protected novoServico(): void {
+    this.dialog
+      .open(ServicoDialog, { data: { id: null }, width: '860px', maxWidth: '100vw', autoFocus: false })
+      .afterClosed()
+      .subscribe((s) => {
+        if (!s) return;
+        this.api.servicos(false).subscribe((l) => {
+          this.servicos.set(l);
+          this.form.patchValue({ servicoCatalogoId: s.id });
+        });
+      });
   }
 
   protected salvar(): void {
     const v = this.form.getRawValue();
+    if (!v.clienteId || !v.servicoCatalogoId) {
+      this.erros.set(['Selecione o cliente e o serviço.']);
+      return;
+    }
     const vars = Object.entries(this.variaveis.getRawValue())
       .filter(([, marcado]) => marcado)
       .map(([k]) => k);
     const dto = {
-      identificacao: v.identificacao ?? '',
-      tomador: limpar(v.tomador) as never,
-      servico: { ...(limpar(v.servico) as object), issRetido: !!(v.servico as { issRetido?: boolean }).issRetido } as never,
+      identificacao: v.identificacao || null,
+      clienteId: v.clienteId,
+      servicoCatalogoId: v.servicoCatalogoId,
+      descricaoPersonalizada: v.descricaoPersonalizada || null,
+      informacoesComplementaresPersonalizadas: v.informacoesComplementaresPersonalizadas || null,
       camposVariaveis: camposParaTexto(vars),
       referenciaServico: (v.referenciaServico ?? 'MesAnterior') as ReferenciaServico,
       observacoes: v.observacoes || null,
@@ -238,8 +366,8 @@ export class RecorrenciaFormPagina implements OnInit {
 
   protected alternarAtiva(r: Recorrencia): void {
     const msg = r.ativa
-      ? 'Desativar esta recorrência? Ela deixa de gerar linhas em novas competências. O histórico e as linhas já geradas são preservados.'
-      : 'Reativar esta recorrência? Ela voltará a gerar linhas nas próximas aberturas de competência.';
+      ? 'Desativar esta recorrência? Ela deixa de gerar linhas nos próximos meses. O histórico e as linhas já geradas são preservados.'
+      : 'Reativar esta recorrência? Ela voltará a gerar linhas nas próximas aberturas de mês.';
     if (!confirm(msg)) return;
     this.api.definirAtiva(r.id, !r.ativa).subscribe({
       next: () => this.api.recorrencia(r.id).subscribe((x) => this.preencher(x)),
