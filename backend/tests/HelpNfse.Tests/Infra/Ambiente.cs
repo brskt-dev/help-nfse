@@ -91,17 +91,42 @@ public sealed class Ambiente : IAsyncDisposable
         return $"{b}{d1}{d2}";
     }
 
-    public Task<RecorrenciaDto> CriarRecorrenciaAsync(string nome, CamposVariaveis variaveis = CamposVariaveis.Nenhum,
-        string descricao = "Serviço mensal {competencia}", ReferenciaServico referencia = ReferenciaServico.MesAnterior) =>
-        Com<RecorrenciaServico, RecorrenciaDto>(s => s.CriarAsync(new SalvarRecorrenciaDto(
-            $"Rec {nome}",
-            new DadosTomador { Documento = CnpjValido(), Nome = nome },
+    public Task<ClienteDto> CriarClienteAsync(string nome, bool issRetido = false) =>
+        Com<ClienteServico, ClienteDto>(s => s.CriarAsync(
+            new SalvarClienteDto(new DadosTomador { Documento = CnpjValido(), Nome = nome }, issRetido, null, null), default));
+
+    private static int _seqServico;
+
+    public Task<ServicoDto> CriarServicoAsync(string descricao = "Serviço mensal {competencia}", string? nome = null) =>
+        Com<ServicoCatalogoServico, ServicoDto>(s => s.CriarAsync(new SalvarServicoDto(
+            nome ?? $"Serviço {Interlocked.Increment(ref _seqServico)}",
             new DadosServico
             {
                 Descricao = descricao, CodigoTributacaoNacional = "010101", CodigoMunicipioPrestacao = "3550308",
                 TributacaoIssqn = TributacaoIssqn.OperacaoTributavel,
-            },
-            variaveis, referencia, null, null), default));
+            }, null), default));
+
+    /// <summary>Cria cliente + serviço próprios e a recorrência que os liga.</summary>
+    public async Task<RecorrenciaDto> CriarRecorrenciaAsync(string nome, CamposVariaveis variaveis = CamposVariaveis.Nenhum,
+        string descricao = "Serviço mensal {competencia}", ReferenciaServico referencia = ReferenciaServico.MesAnterior)
+    {
+        var cliente = await CriarClienteAsync(nome);
+        var servico = await CriarServicoAsync(descricao);
+        return await CriarRecorrenciaAsync(cliente.Id, servico.Id, $"Rec {nome}", variaveis, referencia);
+    }
+
+    public Task<RecorrenciaDto> CriarRecorrenciaAsync(long clienteId, long servicoId, string? identificacao = null,
+        CamposVariaveis variaveis = CamposVariaveis.Nenhum, ReferenciaServico referencia = ReferenciaServico.MesAnterior,
+        string? descricaoPersonalizada = null) =>
+        Com<RecorrenciaServico, RecorrenciaDto>(s => s.CriarAsync(new SalvarRecorrenciaDto(
+            identificacao, clienteId, servicoId, descricaoPersonalizada, null, variaveis, referencia, null, null), default));
+
+    public Task<ClienteDto> RenomearClienteAsync(long clienteId, string novoNome) =>
+        Com<ClienteServico, ClienteDto>(async s =>
+        {
+            var c = await s.ObterAsync(clienteId, default);
+            return await s.AtualizarAsync(clienteId, new SalvarClienteDto(c.Dados with { Nome = novoNome }, c.IssRetido, null, c.Versao), default);
+        });
 
     public Task<CompetenciaDto> AbrirAsync(int ano = 2026, int mes = 11) =>
         Com<CompetenciaServico, CompetenciaDto>(s => s.AbrirAsync(ano, mes, default));

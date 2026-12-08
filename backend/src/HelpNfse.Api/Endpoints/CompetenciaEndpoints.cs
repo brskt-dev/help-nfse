@@ -54,6 +54,8 @@ public static class CompetenciaEndpoints
             var pdf = GeradorPdf.GerarSimulacao(n, n.Tentativas, relogio.GetUtcNow());
             return Results.File(pdf, "application/pdf", $"SIMULACAO-sem-validade-fiscal-{n.NumeroNfse}.pdf");
         });
+        g.MapGet("/{id:long}/dps-nacional", (long id, HelpNfse.Core.Provedores.NfseNacional.PreviaDpsNacional s, CancellationToken ct) =>
+            s.GerarAsync(id, ct));
         g.MapGet("/{id:long}/xml", async (long id, AppDbContext db, CancellationToken ct) =>
         {
             var n = await db.Notas.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw ErroNegocio.NaoEncontrado("Nota");

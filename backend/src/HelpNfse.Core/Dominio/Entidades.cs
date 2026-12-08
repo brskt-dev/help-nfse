@@ -24,15 +24,105 @@ public class Emissor
     public long ProximoNumeroDps { get; set; } = 1;
     public RegraDataCompetencia RegraDataCompetencia { get; set; }
 
+    /// <summary>Totais aproximados de tributos (Lei 12.741/2012) na DPS. A confirmar com o contador.</summary>
+    public TipoTotaisTributos TotaisTributos { get; set; }
+    /// <summary>Percentual aproximado dos tributos do Simples Nacional (pTotTribSN). A confirmar com o contador.</summary>
+    public decimal? PercentualTributosSimples { get; set; }
+
     public DateTimeOffset AtualizadoEm { get; set; }
 }
 
-/// <summary>Cadastro de uma cobrança recorrente mensal.</summary>
+/// <summary>Cliente (tomador do serviço). Cadastrado uma vez e reutilizado em recorrências e notas avulsas.</summary>
+public class Cliente
+{
+    public long Id { get; set; }
+    /// <summary>CPF ou CNPJ (numérico ou alfanumérico), sem pontuação. Único.</summary>
+    public string Documento { get; set; } = "";
+    public string Nome { get; set; } = "";
+    public string? Email { get; set; }
+    public string? Telefone { get; set; }
+    public string? InscricaoMunicipal { get; set; }
+    public Endereco Endereco { get; set; } = new();
+    /// <summary>O tomador retém o ISS (substituto tributário). A confirmar com o contador para cada cliente.</summary>
+    public bool IssRetido { get; set; }
+    public bool Ativo { get; set; } = true;
+    public string? Observacoes { get; set; }
+    public DateTimeOffset CriadoEm { get; set; }
+    public DateTimeOffset AtualizadoEm { get; set; }
+    public uint Versao { get; set; }
+
+    public DadosTomador ParaTomador() => new()
+    {
+        Documento = Documento,
+        Nome = Nome,
+        Email = Email,
+        Telefone = Telefone,
+        InscricaoMunicipal = InscricaoMunicipal,
+        Endereco = Endereco.Copiar(),
+    };
+}
+
+/// <summary>Serviço prestado: descrição padrão e parâmetros fiscais, reutilizados nas recorrências.</summary>
+public class ServicoCatalogo
+{
+    public long Id { get; set; }
+    /// <summary>Nome curto para escolha na interface (ex.: "Monitoramento de alarme"). Único.</summary>
+    public string Nome { get; set; } = "";
+    /// <summary>Descrição padrão do serviço na nota; aceita marcadores ({MES_REFERENCIA} etc.).</summary>
+    public string Descricao { get; set; } = "";
+    public string? CodigoTributacaoNacional { get; set; }
+    public string? CodigoTributacaoMunicipal { get; set; }
+    public string? CodigoNbs { get; set; }
+    public string? CodigoMunicipioPrestacao { get; set; }
+    public TributacaoIssqn TributacaoIssqn { get; set; }
+    public decimal? AliquotaIss { get; set; }
+    public string? CstIbsCbs { get; set; }
+    public string? ClassificacaoTributariaIbsCbs { get; set; }
+    public string? IndicadorOperacaoIbsCbs { get; set; }
+    public string? InformacoesComplementares { get; set; }
+    public bool Ativo { get; set; } = true;
+    public DateTimeOffset CriadoEm { get; set; }
+    public DateTimeOffset AtualizadoEm { get; set; }
+    public uint Versao { get; set; }
+
+    /// <summary>Dados do serviço para a nota; a retenção do ISS vem do cliente.</summary>
+    public DadosServico ParaDadosServico(bool issRetido, string? descricao = null, string? informacoesComplementares = null) => new()
+    {
+        Descricao = descricao ?? Descricao,
+        CodigoTributacaoNacional = CodigoTributacaoNacional,
+        CodigoTributacaoMunicipal = CodigoTributacaoMunicipal,
+        CodigoNbs = CodigoNbs,
+        CodigoMunicipioPrestacao = CodigoMunicipioPrestacao,
+        TributacaoIssqn = TributacaoIssqn,
+        AliquotaIss = AliquotaIss,
+        IssRetido = issRetido,
+        CstIbsCbs = CstIbsCbs,
+        ClassificacaoTributariaIbsCbs = ClassificacaoTributariaIbsCbs,
+        IndicadorOperacaoIbsCbs = IndicadorOperacaoIbsCbs,
+        InformacoesComplementares = informacoesComplementares ?? InformacoesComplementares,
+    };
+}
+
+/// <summary>Cadastro de uma cobrança recorrente mensal: um cliente + um serviço + o que varia por mês.</summary>
 public class Recorrencia
 {
     public long Id { get; set; }
     public string Identificacao { get; set; } = "";
     public bool Ativa { get; set; } = true;
+
+    public long? ClienteId { get; set; }
+    public Cliente? Cliente { get; set; }
+    public long? ServicoCatalogoId { get; set; }
+    public ServicoCatalogo? ServicoCatalogo { get; set; }
+    /// <summary>Descrição própria desta recorrência; vazio usa a descrição padrão do serviço.</summary>
+    public string? DescricaoPersonalizada { get; set; }
+    /// <summary>Informações complementares próprias; vazio usa as do serviço.</summary>
+    public string? InformacoesComplementaresPersonalizadas { get; set; }
+
+    /// <summary>
+    /// Composição atual (cliente + serviço + personalizações), mantida sincronizada pelo sistema.
+    /// É a fonte das linhas geradas e mantém compatibilidade com a versão anterior do esquema.
+    /// </summary>
     public DadosTomador Tomador { get; set; } = new();
     public DadosServico Servico { get; set; } = new();
     public CamposVariaveis CamposVariaveis { get; set; }
@@ -73,6 +163,9 @@ public class Nota
     public Competencia? Competencia { get; set; }
     public long? RecorrenciaId { get; set; }
     public Recorrencia? Recorrencia { get; set; }
+    /// <summary>Cliente e serviço de origem (referência para histórico); os dados usados ficam na cópia abaixo.</summary>
+    public long? ClienteId { get; set; }
+    public long? ServicoCatalogoId { get; set; }
     public OrigemNota Origem { get; set; }
 
     public string Identificacao { get; set; } = "";

@@ -34,6 +34,49 @@ public static class CadastroEndpoints
         g.MapPut("", (SalvarEmissorDto dto, EmissorServico s, CancellationToken ct) => s.SalvarAsync(dto, ct));
     }
 
+    public static void MapClienteServicoEndpoints(this RouteGroupBuilder api)
+    {
+        var c = api.MapGroup("/clientes");
+        c.MapGet("", (bool? incluirInativos, ClienteServico s, CancellationToken ct) => s.ListarAsync(incluirInativos ?? false, ct));
+        c.MapGet("/{id:long}", (long id, ClienteServico s, CancellationToken ct) => s.ObterAsync(id, ct));
+        c.MapPost("", async (SalvarClienteDto dto, ClienteServico s, CancellationToken ct) =>
+        {
+            var r = await s.CriarAsync(dto, ct);
+            return Results.Created($"/api/clientes/{r.Id}", r);
+        });
+        c.MapPut("/{id:long}", (long id, SalvarClienteDto dto, ClienteServico s, CancellationToken ct) => s.AtualizarAsync(id, dto, ct));
+        c.MapPost("/{id:long}/desativar", async (long id, ClienteServico s, CancellationToken ct) =>
+        {
+            await s.DefinirAtivoAsync(id, false, ct);
+            return Results.NoContent();
+        });
+        c.MapPost("/{id:long}/reativar", async (long id, ClienteServico s, CancellationToken ct) =>
+        {
+            await s.DefinirAtivoAsync(id, true, ct);
+            return Results.NoContent();
+        });
+
+        var sv = api.MapGroup("/servicos");
+        sv.MapGet("", (bool? incluirInativos, ServicoCatalogoServico s, CancellationToken ct) => s.ListarAsync(incluirInativos ?? false, ct));
+        sv.MapGet("/{id:long}", (long id, ServicoCatalogoServico s, CancellationToken ct) => s.ObterAsync(id, ct));
+        sv.MapPost("", async (SalvarServicoDto dto, ServicoCatalogoServico s, CancellationToken ct) =>
+        {
+            var r = await s.CriarAsync(dto, ct);
+            return Results.Created($"/api/servicos/{r.Id}", r);
+        });
+        sv.MapPut("/{id:long}", (long id, SalvarServicoDto dto, ServicoCatalogoServico s, CancellationToken ct) => s.AtualizarAsync(id, dto, ct));
+        sv.MapPost("/{id:long}/desativar", async (long id, ServicoCatalogoServico s, CancellationToken ct) =>
+        {
+            await s.DefinirAtivoAsync(id, false, ct);
+            return Results.NoContent();
+        });
+        sv.MapPost("/{id:long}/reativar", async (long id, ServicoCatalogoServico s, CancellationToken ct) =>
+        {
+            await s.DefinirAtivoAsync(id, true, ct);
+            return Results.NoContent();
+        });
+    }
+
     public static void MapRecorrenciaEndpoints(this RouteGroupBuilder api)
     {
         var g = api.MapGroup("/recorrencias");

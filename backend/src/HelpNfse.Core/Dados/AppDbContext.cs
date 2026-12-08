@@ -14,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<IdentityUser>(options), IDataProtectionKeyContext
 {
     public DbSet<Emissor> Emissores => Set<Emissor>();
+    public DbSet<Cliente> Clientes => Set<Cliente>();
+    public DbSet<ServicoCatalogo> ServicosCatalogo => Set<ServicoCatalogo>();
     public DbSet<Recorrencia> Recorrencias => Set<Recorrencia>();
     public DbSet<Competencia> Competencias => Set<Competencia>();
     public DbSet<Nota> Notas => Set<Nota>();
@@ -39,6 +41,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         builder.Properties<RegraDataCompetencia>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<TributacaoIssqn>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<ReferenciaServico>().HaveConversion<string>().HaveMaxLength(20);
+        builder.Properties<TipoTotaisTributos>().HaveConversion<string>().HaveMaxLength(30);
         builder.Properties<decimal>().HavePrecision(15, 2);
     }
 
@@ -58,12 +61,49 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(x => x.Email).HasMaxLength(150);
             e.Property(x => x.Telefone).HasMaxLength(20);
             e.Property(x => x.SerieDps).HasMaxLength(5);
+            e.Property(x => x.PercentualTributosSimples).HasPrecision(5, 2);
             e.ComplexProperty(x => x.Endereco, MapearEndereco);
+        });
+
+        b.Entity<Cliente>(e =>
+        {
+            e.ToTable("clientes");
+            e.Property(x => x.Documento).HasMaxLength(14);
+            e.HasIndex(x => x.Documento).IsUnique();
+            e.Property(x => x.Nome).HasMaxLength(150);
+            e.Property(x => x.Email).HasMaxLength(150);
+            e.Property(x => x.Telefone).HasMaxLength(20);
+            e.Property(x => x.InscricaoMunicipal).HasMaxLength(30);
+            e.Property(x => x.Observacoes).HasMaxLength(1000);
+            e.Property(x => x.Versao).IsRowVersion();
+            e.ComplexProperty(x => x.Endereco, MapearEndereco);
+        });
+
+        b.Entity<ServicoCatalogo>(e =>
+        {
+            e.ToTable("servicos");
+            e.Property(x => x.Nome).HasMaxLength(120);
+            e.HasIndex(x => x.Nome).IsUnique();
+            e.Property(x => x.Descricao).HasMaxLength(2000);
+            e.Property(x => x.CodigoTributacaoNacional).HasMaxLength(6);
+            e.Property(x => x.CodigoTributacaoMunicipal).HasMaxLength(20);
+            e.Property(x => x.CodigoNbs).HasMaxLength(9);
+            e.Property(x => x.CodigoMunicipioPrestacao).HasMaxLength(7);
+            e.Property(x => x.AliquotaIss).HasPrecision(5, 2);
+            e.Property(x => x.CstIbsCbs).HasMaxLength(3);
+            e.Property(x => x.ClassificacaoTributariaIbsCbs).HasMaxLength(6);
+            e.Property(x => x.IndicadorOperacaoIbsCbs).HasMaxLength(6);
+            e.Property(x => x.InformacoesComplementares).HasMaxLength(2000);
+            e.Property(x => x.Versao).IsRowVersion();
         });
 
         b.Entity<Recorrencia>(e =>
         {
             e.ToTable("recorrencias");
+            e.Property(x => x.DescricaoPersonalizada).HasMaxLength(2000);
+            e.Property(x => x.InformacoesComplementaresPersonalizadas).HasMaxLength(2000);
+            e.HasOne(x => x.Cliente).WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ServicoCatalogo).WithMany().HasForeignKey(x => x.ServicoCatalogoId).OnDelete(DeleteBehavior.Restrict);
             e.Property(x => x.Identificacao).HasMaxLength(120);
             e.HasIndex(x => x.Identificacao).IsUnique();
             e.Property(x => x.Observacoes).HasMaxLength(1000);
@@ -106,6 +146,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 
             e.HasOne(x => x.Recorrencia).WithMany().HasForeignKey(x => x.RecorrenciaId)
                 .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ServicoCatalogo>().WithMany().HasForeignKey(x => x.ServicoCatalogoId).OnDelete(DeleteBehavior.Restrict);
             // Geração idempotente: no máximo uma linha por recorrência em cada competência.
             e.HasIndex(x => new { x.CompetenciaId, x.RecorrenciaId }).IsUnique()
                 .HasFilter("recorrencia_id IS NOT NULL");

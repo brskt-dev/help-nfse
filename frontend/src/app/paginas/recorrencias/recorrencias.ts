@@ -41,7 +41,7 @@ import { RecorrenciaResumo, temCampo } from '../../core/modelos';
           <a class="item" [routerLink]="['/recorrencias', r.id]" [class.inativa]="!r.ativa">
             <div class="principal">
               <strong>{{ r.identificacao }}</strong>
-              <span class="suave pequeno">{{ r.tomadorNome }} · {{ doc(r.tomadorDocumento) }}</span>
+              <span class="suave pequeno">{{ r.tomadorNome }} · {{ doc(r.tomadorDocumento) }}{{ r.servicoNome ? ' · ' + r.servicoNome : '' }}</span>
               <span class="pequeno descricao">{{ r.descricao }}</span>
             </div>
             <div class="marcas">

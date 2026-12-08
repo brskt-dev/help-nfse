@@ -157,10 +157,12 @@ export class CamposTomador {
         <input matInput formControlName="aliquotaIss" type="number" step="0.01" min="0" max="100" />
         <mat-hint>Informativa: o sistema não calcula tributos</mat-hint>
       </mat-form-field>
-      <div class="check">
-        <mat-checkbox formControlName="issRetido">ISS retido pelo tomador</mat-checkbox>
-        <span class="selo-confirmar">confirmar</span>
-      </div>
+      @if (mostrarIssRetido()) {
+        <div class="check">
+          <mat-checkbox formControlName="issRetido">ISS retido pelo tomador</mat-checkbox>
+          <span class="selo-confirmar">confirmar</span>
+        </div>
+      }
       <div class="largo subtitulo">
         IBS/CBS (Reforma Tributária) <span class="selo-confirmar">confirmar</span>
         <span class="pequeno suave">— classificação informada na DPS; os valores são apurados pelo sistema nacional.</span>
@@ -197,6 +199,8 @@ export class CamposTomador {
 export class CamposServico {
   readonly grupo = input.required<FormGroup>();
   readonly mostrarMarcadores = input(false);
+  /** No cadastro de serviço a retenção não se aplica: ela é definida no cliente. */
+  readonly mostrarIssRetido = input(true);
   protected readonly tributacao = OPCOES_TRIBUTACAO;
 }
 

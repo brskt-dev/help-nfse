@@ -19,6 +19,8 @@ public sealed record EmissorDto(
     string SerieDps,
     long ProximoNumeroDps,
     RegraDataCompetencia RegraDataCompetencia,
+    TipoTotaisTributos TotaisTributos,
+    decimal? PercentualTributosSimples,
     List<string> PendenciasConfirmacao,
     DateTimeOffset? AtualizadoEm);
 
@@ -35,15 +37,20 @@ public sealed record SalvarEmissorDto(
     RegimeEspecialTributacao RegimeEspecialTributacao,
     string SerieDps,
     long ProximoNumeroDps,
-    RegraDataCompetencia RegraDataCompetencia);
+    RegraDataCompetencia RegraDataCompetencia,
+    TipoTotaisTributos TotaisTributos = TipoTotaisTributos.NaoInformado,
+    decimal? PercentualTributosSimples = null);
 
 // ---------- Recorrências ----------
 public sealed record RecorrenciaResumoDto(
     long Id,
     string Identificacao,
     bool Ativa,
+    long? ClienteId,
     string TomadorNome,
     string TomadorDocumento,
+    long? ServicoCatalogoId,
+    string? ServicoNome,
     string Descricao,
     CamposVariaveis CamposVariaveis,
     ReferenciaServico ReferenciaServico,
@@ -53,6 +60,13 @@ public sealed record RecorrenciaDto(
     long Id,
     string Identificacao,
     bool Ativa,
+    long? ClienteId,
+    string? ClienteNome,
+    long? ServicoCatalogoId,
+    string? ServicoNome,
+    string? DescricaoPersonalizada,
+    string? InformacoesComplementaresPersonalizadas,
+    /// <summary>Dados efetivos (cliente + serviço + personalizações) usados nas próximas linhas.</summary>
     DadosTomador Tomador,
     DadosServico Servico,
     CamposVariaveis CamposVariaveis,
@@ -68,9 +82,11 @@ public sealed record HistoricoRecorrenciaDto(
     long NotaId, int Ano, int Mes, DateOnly MesReferencia, decimal? Valor, SituacaoNota Situacao, string? NumeroNfse, DateTimeOffset? EmitidaEm);
 
 public sealed record SalvarRecorrenciaDto(
-    string Identificacao,
-    DadosTomador Tomador,
-    DadosServico Servico,
+    string? Identificacao,
+    long ClienteId,
+    long ServicoCatalogoId,
+    string? DescricaoPersonalizada,
+    string? InformacoesComplementaresPersonalizadas,
     CamposVariaveis CamposVariaveis,
     ReferenciaServico ReferenciaServico,
     string? Observacoes,
@@ -191,13 +207,21 @@ public sealed record AtualizarNotaDto(
 
 public sealed record AtualizarValorDto(uint Versao, decimal? Valor);
 
+/// <summary>
+/// Nota avulsa. Com ClienteId e ServicoCatalogoId, tomador e serviço vêm do cadastro (Descricao/InformacoesComplementares
+/// opcionais substituem as do serviço). Sem eles, usa Tomador/Servico informados.
+/// </summary>
 public sealed record CriarAvulsaDto(
-    string Identificacao,
-    DadosTomador Tomador,
-    DadosServico Servico,
+    string? Identificacao,
+    DadosTomador? Tomador,
+    DadosServico? Servico,
     decimal? Valor,
     CenarioSimulacao? CenarioSimulacao,
-    DateOnly? MesReferencia = null);
+    DateOnly? MesReferencia = null,
+    long? ClienteId = null,
+    long? ServicoCatalogoId = null,
+    string? Descricao = null,
+    string? InformacoesComplementares = null);
 
 public sealed record IdsDto(List<long> Ids);
 public sealed record CopiarValorAnteriorDto(List<long> Ids, bool Sobrescrever);

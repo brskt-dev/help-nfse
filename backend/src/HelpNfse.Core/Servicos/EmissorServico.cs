@@ -32,6 +32,8 @@ public sealed class EmissorServico(AppDbContext db, TimeProvider relogio)
         e.SerieDps = Formatos.ApenasDigitos(dto.SerieDps);
         e.ProximoNumeroDps = dto.ProximoNumeroDps;
         e.RegraDataCompetencia = dto.RegraDataCompetencia;
+        e.TotaisTributos = dto.TotaisTributos;
+        e.PercentualTributosSimples = dto.TotaisTributos == TipoTotaisTributos.PercentualSimplesNacional ? dto.PercentualTributosSimples : null;
         e.AtualizadoEm = relogio.GetUtcNow();
 
         var erros = Validadores.ValidarEmissor(e);
@@ -54,8 +56,9 @@ public sealed class EmissorServico(AppDbContext db, TimeProvider relogio)
     internal static EmissorDto ParaDto(Emissor? e) => e is null
         ? new EmissorDto(false, "", null, "", null, null, null, new Endereco(), OpcaoSimplesNacional.NaoInformado,
             RegimeApuracaoSimples.NaoInformado, RegimeEspecialTributacao.NaoInformado, "1", 1,
-            RegraDataCompetencia.NaoDefinida, Validadores.PendenciasDeConfirmacao(null), null)
+            RegraDataCompetencia.NaoDefinida, TipoTotaisTributos.NaoInformado, null, Validadores.PendenciasDeConfirmacao(null), null)
         : new EmissorDto(true, e.RazaoSocial, e.NomeFantasia, e.Cnpj, e.InscricaoMunicipal, e.Email, e.Telefone,
             e.Endereco, e.OpcaoSimplesNacional, e.RegimeApuracaoSimples, e.RegimeEspecialTributacao, e.SerieDps,
-            e.ProximoNumeroDps, e.RegraDataCompetencia, Validadores.PendenciasDeConfirmacao(e), e.AtualizadoEm);
+            e.ProximoNumeroDps, e.RegraDataCompetencia, e.TotaisTributos, e.PercentualTributosSimples,
+            Validadores.PendenciasDeConfirmacao(e), e.AtualizadoEm);
 }

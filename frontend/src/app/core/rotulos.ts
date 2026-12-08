@@ -94,6 +94,12 @@ export const OPCOES_DATA_COMPETENCIA: { valor: RegraDataCompetencia; rotulo: str
   { valor: 'DataDaEmissao', rotulo: 'Data da emissão' },
 ];
 
+export const OPCOES_TOTAIS_TRIBUTOS: { valor: string; rotulo: string }[] = [
+  { valor: 'NaoInformado', rotulo: 'Não definido' },
+  { valor: 'PercentualSimplesNacional', rotulo: 'Percentual aproximado do Simples Nacional (pTotTribSN)' },
+  { valor: 'NaoInformar', rotulo: 'Não informar (indTotTrib=0 — proibido para ME/EPP)' },
+];
+
 export const OPCOES_TRIBUTACAO: { valor: TributacaoIssqn; rotulo: string }[] = [
   { valor: 'NaoInformado', rotulo: 'Não informado' },
   { valor: 'OperacaoTributavel', rotulo: 'Operação tributável' },
