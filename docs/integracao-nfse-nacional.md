@@ -10,8 +10,8 @@ está marcado como **a confirmar** e só será implementado depois de visto no S
 |---|---|
 | APIs | Página "APIs – Produção Restrita e Produção" (atualizada em 20/08/2026) |
 | MC-API | Manual dos contribuintes – API do emissor público, v1.0 (17/03/2025) |
-| Anexo I PR | `anexo_i-sefin_adn-dps_nfse-snnfse_prodrest-v1-01-20261124.xlsx` (leiaute, regras de negócio e recepção) |
-| XSD PR | `esquemas-xsd-producao-restrita-20261124.zip` (copiado em `backend/src/HelpNfse.Core/Provedores/NfseNacional/Esquemas/`) |
+| Anexo I PR | `anexo_i-sefin_adn-dps_nfse-snnfse_prodrest-v1-02-20261208.xlsx` (leiaute, regras de negócio e recepção) |
+| XSD PR | `esquemas-xsd-producao-restrita-20261208.zip` (copiado em `backend/src/HelpNfse.Core/Provedores/NfseNacional/Esquemas/`) |
 | NT 008 | DANFSe, v1.02 (14/07/2026) |
 | NT 009 | Reforma Tributária, v1.02 (23/10/2026) |
 | MI (arquivado) | Manual Integrado v1.00.02, única fonte para assinatura, GZip/Base64 e TLS |
@@ -28,7 +28,7 @@ está marcado como **a confirmar** e só será implementado depois de visto no S
 - **Duplicidade:** **E0014**, "série + número + município + CNPJ já existe em NFS-e gerada". O sistema reutiliza o mesmo número da DPS em reenvios (Anexo I PR).
 - **mTLS** com certificado ICP-Brasil, com extensão de "Autenticação Cliente" e o CNPJ no OtherName. Erros E1200 a E1209.
 - **Transporte:** JSON com o XML da DPS compactado em **GZip e codificado em Base64**, em UTF-8 e sem prefixo de namespace (E1225 a E1229; MI 6.1.1).
-- **Leiaute DPS 1.01** (XSD PR). Namespace `http://www.sped.fazenda.gov.br/nfse`; `tpAmb` 2 é homologação.
+- **Leiaute DPS 1.02** (XSD PR de 08/12/2026, que aceita só `versao="1.02"`; a DPS 1.01 passou a ser rejeitada com E1235). Namespace `http://www.sped.fazenda.gov.br/nfse`; `tpAmb` 2 é homologação.
 - **Id da DPS:** `DPS` + município emissor (7) + tipo de inscrição (1 = CPF, 2 = CNPJ) + inscrição (14) + série (5) + número (15).
 - **Série:** **1 a 49999** para aplicativo próprio/API. O Emissor Web usa 70000 a 79999 (E0010). As notas atuais do cliente são da série 70000, do Emissor Web.
 - **Regras aplicadas pelo sistema antes do envio:**
@@ -84,10 +84,19 @@ Resultado do `tools/diagnostico-nfse.ps1` com o certificado A1 do usuário, em P
   3.0.1): é a API de **distribuição**, não de emissão. Rotas: `GET /DFe/{NSU}`, `GET /DFe/PrimeiroNSU/{data}` e
   `GET /NFSe/{ChaveAcesso}/Eventos`. Não entra no envio nem na reconciliação.
 - **Documentação do DANFSe no ADN:** 404, coerente com a suspensão da API.
+- **Primeiro envio (09/12/2026): rejeição E1235** ("Falha no esquema XML do DF-e"), com a DPS em `versao="1.01"`.
+  Em 08/12/2026 a Produção Restrita passou para o leiaute **1.02** (pacote XSD `20261208`, cujo `TVerNFSe` aceita
+  só `1.02`). A validação local passava porque usava o pacote anterior. Corrigido com o pacote novo.
+  - O que mais mudou do 1.01 para o 1.02, sem efeito na DPS que o sistema gera: `emitRepres` opcional na NFS-e,
+    `trib` opcional em um grupo de valores do IBS/CBS, ordem de dois campos do desconto de condomínio e o formato
+    da chave de acesso (no fim, série da DPS + 4 caracteres alfanuméricos aleatórios + DV, ainda com 50
+    posições; o número da NFS-e continua nas posições 24 a 36).
+  - **Quando a Sefin trocar de novo o leiaute,** o sintoma é o mesmo E1235. Confira a data do pacote XSD na página
+    da Produção Restrita e atualize `Esquemas/` e `LeiauteDps.Versao`.
 
 ## Implementado
 
-- `GeradorXmlDps`: XML 1.01 a partir dos dados congelados da nota.
+- `GeradorXmlDps`: XML 1.02 a partir dos dados congelados da nota.
 - `AssinadorDps`: assinatura com algoritmo configurável. O SHA-1 é o padrão documentado; o SHA-256 está pronto para teste.
 - `ValidadorEsquemaDps`: validação contra o XSD oficial embutido.
 - `CodificacaoDps`: GZip/Base64.
@@ -146,7 +155,7 @@ na VPS até um `env-unset` de cada chave `Certificado__*`.
 
 ## A confirmar no primeiro envio real
 
-1. **Algoritmo de assinatura aceito no 1.01:** SHA-1, que é o documentado, ou SHA-256 (`NfseNacional__AlgoritmoAssinatura`).
+1. **Algoritmo de assinatura aceito no 1.02:** SHA-1, que é o documentado, ou SHA-256 (`NfseNacional__AlgoritmoAssinatura`).
 2. **IBS/CBS para Simples Nacional em competências a partir de 01/10/2026.** A FAQ diz que é obrigatório só a partir de 2027; a E0855 não faz exceção.
 3. **Totais de tributos:** valor do `pTotTribSN`, a confirmar com o contador.
 4. **Tolerância de relógio do `dhEmi`.** O sistema envia a hora atual do servidor.

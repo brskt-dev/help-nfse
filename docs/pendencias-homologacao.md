@@ -24,7 +24,7 @@ acontece fora da interface, usando esta lista.
 ## 2. Confirmar na documentação oficial (antes de escrever o provedor real)
 
 > Pesquisa feita em 03/12/2026: ver [integracao-nfse-nacional.md](integracao-nfse-nacional.md) para o que já foi
-> confirmado (endpoints, leiaute 1.01, Id, série, assinatura, DANFSe) e o que ainda falta.
+> confirmado (endpoints, leiaute 1.02, Id, série, assinatura, DANFSe) e o que ainda falta.
 
 Consultar a documentação **atual** do Portal da NFS-e Nacional (gov.br/nfse): manuais, leiautes (XSD),
 notas técnicas e a documentação das APIs. Não usar endpoints de memória e não confundir a API de **emissão**

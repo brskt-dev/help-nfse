@@ -10,7 +10,7 @@ using HelpNfse.Core.Servicos;
 namespace HelpNfse.Tests;
 
 /// <summary>
-/// DPS da NFS-e Nacional: o XML gerado precisa passar no XSD oficial (Produção Restrita, leiaute 1.01), a assinatura
+/// DPS da NFS-e Nacional: o XML gerado precisa passar no XSD oficial (Produção Restrita, leiaute 1.02), a assinatura
 /// precisa conferir e as regras oficiais que o sistema consegue verificar precisam barrar o envio antes da Sefin.
 /// </summary>
 public class NfseNacionalXmlTests
@@ -118,6 +118,18 @@ public class NfseNacionalXmlTests
         Assert.Equal("3", doc.SelectSingleNode("//n:opSimpNac", ns)!.InnerText);
         Assert.Equal("1", doc.SelectSingleNode("//n:regApTribSN", ns)!.InnerText);
         Assert.Equal("0", doc.SelectSingleNode("//n:regEspTrib", ns)!.InnerText);
+    }
+
+    [Fact]
+    public void Dps_sai_na_versao_do_esquema_vigente_e_a_versao_antiga_e_recusada()
+    {
+        // Em 08/12/2026 a Produção Restrita passou a aceitar só o leiaute 1.02; a DPS 1.01 voltava E1235.
+        var doc = GeradorXmlDps.Gerar(Dps(), Parametros);
+        Assert.Equal("1.02", doc.DocumentElement!.GetAttribute("versao"));
+        Assert.Empty(ValidadorEsquemaDps.Validar(doc));
+
+        doc.DocumentElement.SetAttribute("versao", "1.01");
+        Assert.NotEmpty(ValidadorEsquemaDps.Validar(doc));
     }
 
     [Fact]

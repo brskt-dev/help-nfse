@@ -21,7 +21,8 @@ namespace HelpNfse.Tests;
 public class ProvedorNfseNacionalTests
 {
     private const string Base = "https://sefin.producaorestrita.nfse.gov.br/SefinNacional/";
-    private const string Chave = "35016082211222333000181000000000001726121234567890";
+    // Formato do leiaute 1.02: ... + nNFSe(13) + AnoMes(4) + série da DPS(5) + 4 alfanuméricos aleatórios + DV.
+    private const string Chave = "350160822112223330001810000000000017261200001A1B20";
 
     private sealed class SefinFalsa(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
     {
@@ -41,7 +42,7 @@ public class ProvedorNfseNacionalTests
     {
         var doc = new XmlDocument();
         doc.LoadXml($"""
-            <NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01">
+            <NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">
               <infNFSe Id="NFS{Chave}"><nNFSe>{numero}</nNFSe><dhProc>2026-12-09T10:00:00-03:00</dhProc></infNFSe>
             </NFSe>
             """);
