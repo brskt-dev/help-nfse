@@ -14,14 +14,15 @@ using HelpNfse.Core.Validacao;
 namespace HelpNfse.Core.Provedores.NfseNacional;
 
 /// <summary>
-/// Leiaute da DPS da NFS-e Nacional (versão 1.01, Produção Restrita de 24/11/2026).
+/// Leiaute da DPS da NFS-e Nacional (versão 1.02, Produção Restrita de 08/12/2026).
+/// A Sefin aceita só a versão do pacote XSD vigente: com versão antiga, rejeita com E1235.
 /// Fontes: Anexo I (leiaute e regras de negócio) e esquemas XSD oficiais em
 /// https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica — ver docs/integracao-nfse-nacional.md.
 /// </summary>
 public static class LeiauteDps
 {
     public const string Namespace = "http://www.sped.fazenda.gov.br/nfse";
-    public const string Versao = "1.01";
+    public const string Versao = "1.02";
     /// <summary>Faixa de série reservada a aplicativo próprio/API (E0010). Emissor Web usa 70000–79999.</summary>
     public const int SerieMinimaApi = 1, SerieMaximaApi = 49999;
 
@@ -313,9 +314,9 @@ public static class ValidadorEsquemaDps
     private static XmlSchemaSet Carregar()
     {
         var set = new XmlSchemaSet { XmlResolver = new ResolvedorEmbutido() };
-        using var dps = Abrir("DPS_v1.01.xsd");
+        using var dps = Abrir("DPS_v1.02.xsd");
         set.Add(LeiauteDps.Namespace, XmlReader.Create(dps, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = new ResolvedorEmbutido() },
-            "embutido:///DPS_v1.01.xsd"));
+            "embutido:///DPS_v1.02.xsd"));
         set.Compile();
         return set;
     }

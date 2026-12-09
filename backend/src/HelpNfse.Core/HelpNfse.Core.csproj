@@ -16,7 +16,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <!-- Esquemas XSD oficiais da NFS-e Nacional (Produção Restrita, 24/11/2026). -->
+    <!-- Esquemas XSD oficiais da NFS-e Nacional (Produção Restrita, 08/12/2026, leiaute 1.02). -->
     <EmbeddedResource Include="Provedores\NfseNacional\Esquemas\*.xsd" LogicalName="NfseNacional.Esquemas.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
