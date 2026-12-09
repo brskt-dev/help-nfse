@@ -20,7 +20,17 @@ public static partial class CarregadorCertificado
     {
         if (!op.Configurado)
             throw new ErroNegocio("Certificado A1 não configurado no servidor (Certificado__CaminhoArquivo ou Certificado__ConteudoBase64).");
-        var senha = !string.IsNullOrEmpty(op.CaminhoArquivoSenha) ? File.ReadAllText(op.CaminhoArquivoSenha).TrimEnd('\r', '\n') : op.Senha;
+        string? senha;
+        try
+        {
+            senha = !string.IsNullOrEmpty(op.CaminhoArquivoSenha) ? File.ReadAllText(op.CaminhoArquivoSenha).TrimEnd('\r', '\n')
+                : !string.IsNullOrWhiteSpace(op.SenhaBase64) ? System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(op.SenhaBase64.Trim()))
+                : op.Senha;
+        }
+        catch (Exception ex) when (ex is IOException or FormatException or UnauthorizedAccessException)
+        {
+            throw new ErroNegocio("Não foi possível ler a senha do certificado configurada no servidor.");
+        }
         byte[] pfx;
         try
         {

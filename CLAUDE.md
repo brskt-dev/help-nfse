@@ -1,8 +1,9 @@
 # help-nfse
 
 Microsistema para um prestador organizar ~60 NFS-e recorrentes por mês: cadastrar recorrências, abrir a
-competência, preencher variáveis, revisar, marcar como prontas e emitir. **Nesta fase só existe o provedor
-simulado** ("SIMULAÇÃO — SEM VALIDADE FISCAL"); não há caminho funcional para emissão real.
+competência, preencher variáveis, revisar, marcar como prontas e emitir. Provedores: **simulado** (padrão,
+"SIMULAÇÃO — SEM VALIDADE FISCAL") e **homologação da NFS-e Nacional** (`NfseNacionalHomologacao`, Produção
+Restrita, base e `tpAmb=2` fixos no código). **Não há caminho funcional para emissão em produção.**
 
 ## Estrutura e comandos
 
@@ -81,7 +82,9 @@ Não mude nos workflows a parte da Tailscale, a chave de host da VPS nem as perm
     `redeploy`, `rollback`, `env-keys`, `env-unset` (`args=KEY`), `env-sync`.
 - **Variáveis do app:** ficam no secret `APP_ENV` (linhas `KEY=VALUE`), gravado na VPS a
   cada deploy. Para aplicar sem deploy: `ops env-sync`. Este app usa: `Admin__Email`,
-  `Admin__Senha` (acesso inicial), `Demo__CarregarDados` (opcional) e, no futuro, `Certificado__*`.
+  `Admin__Senha` (acesso inicial), `Demo__CarregarDados` (opcional) e, para a homologação,
+  `Emissao__Provedor=NfseNacionalHomologacao`, `Certificado__ConteudoBase64` e `Certificado__SenhaBase64`
+  (gravados pelo dono com `tools/configurar-homologacao.ps1`).
 - **Banco:** se o produto tem banco, `DATABASE_URL`, `ConnectionStrings__Default` etc. já
   chegam pelo env_file `/etc/brskt/secrets/db/helpnfse.env`.
 - **Migrations:** ficam no serviço `migrate` (profile `migrate`), que roda antes de cada

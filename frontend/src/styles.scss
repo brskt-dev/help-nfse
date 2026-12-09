@@ -153,6 +153,11 @@ a {
   font-weight: 600;
   font-size: 12px;
   letter-spacing: 0.08em;
+
+  // Homologação: cor diferente da simulação para não confundir os ambientes.
+  &.homologacao {
+    background: #8a4b00;
+  }
 }
 
 /* ------------------------------------------------------------------

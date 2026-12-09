@@ -1,3 +1,5 @@
+using HelpNfse.Core.Provedores.NfseNacional;
+
 namespace HelpNfse.Core.Configuracao;
 
 /// <summary>Parâmetros do processamento da fila de emissão (seção "Emissao").</summary>
@@ -5,7 +7,10 @@ public sealed class OpcoesEmissao
 {
     public const string Secao = "Emissao";
 
-    /// <summary>Provedor ativo. Nesta entrega o único valor aceito é "Simulacao".</summary>
+    /// <summary>
+    /// Provedor ativo: "Simulacao" (padrão) ou "NfseNacionalHomologacao" (Produção Restrita da NFS-e Nacional,
+    /// sem validade jurídica). Não há provedor de produção nesta versão.
+    /// </summary>
     public string Provedor { get; set; } = "Simulacao";
 
     /// <summary>Intervalo entre verificações da fila quando não há trabalho.</summary>
@@ -67,8 +72,20 @@ public sealed class OpcoesSimulacao
     public bool PermitirInterrupcaoReal { get; set; } = true;
 }
 
+/// <summary>Parâmetros do provedor da NFS-e Nacional em homologação (seção "NfseNacional").</summary>
+public sealed class OpcoesNfseNacional
+{
+    public const string Secao = "NfseNacional";
+
+    /// <summary>Valor do campo verAplic da DPS (até 20 caracteres).</summary>
+    public string VersaoAplicativo { get; set; } = "help-nfse";
+
+    /// <summary>Algoritmo da assinatura XML. SHA-1 é o documentado; SHA-256 fica disponível para teste.</summary>
+    public AlgoritmoAssinatura AlgoritmoAssinatura { get; set; } = AlgoritmoAssinatura.Sha1;
+}
+
 /// <summary>
-/// Configuração futura do certificado A1 (seção "Certificado"). Não é usada pela simulação.
+/// Certificado A1 (seção "Certificado"), usado pelo provedor da NFS-e Nacional. Não é usado pela simulação.
 /// O arquivo e a senha devem vir de secrets do servidor, nunca do repositório nem de logs.
 /// </summary>
 public sealed class OpcoesCertificado
@@ -86,6 +103,12 @@ public sealed class OpcoesCertificado
 
     /// <summary>Alternativa ao arquivo de senha: senha em variável de ambiente secreta.</summary>
     public string? Senha { get; set; }
+
+    /// <summary>
+    /// Senha em Base64 (UTF-8). Preferível no APP_ENV: o arquivo de variáveis do Compose interpreta $, # e aspas,
+    /// o que alteraria senhas com esses caracteres.
+    /// </summary>
+    public string? SenhaBase64 { get; set; }
 
     public bool Configurado =>
         !string.IsNullOrWhiteSpace(CaminhoArquivo) || !string.IsNullOrWhiteSpace(ConteudoBase64);

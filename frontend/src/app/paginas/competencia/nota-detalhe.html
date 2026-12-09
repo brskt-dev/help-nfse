@@ -79,6 +79,7 @@
                     }
                   </select>
                 </div>
+                @if (ambiente.simulacao()) {
                 <div class="campo c-4">
                   <label for="nota-cenario">Cenário de simulação</label>
                   <select id="nota-cenario" formControlName="cenarioSimulacao">
@@ -88,6 +89,7 @@
                   </select>
                   <small>{{ descricaoCenario(f.get('cenarioSimulacao')!.value) }}</small>
                 </div>
+                }
                 @if (!ehAvulsa() && variavel('Descricao')) {
                   <div class="c-12 variavel" [class.revisar]="pendenteRevisao('Descricao')">
                     <app-texto-variavel
@@ -279,11 +281,18 @@
                 <dd class="nums">{{ dataHora(n.emitidaEm) }}</dd>
               </dl>
               <div class="acoes-form">
-                <button mat-flat-button (click)="pdf()"><mat-icon>picture_as_pdf</mat-icon> Baixar PDF{{ n.emissaoSimulada ? ' (simulação)' : '' }}</button>
+                @if (n.pdfDisponivel) {
+                  <button mat-flat-button (click)="pdf()"><mat-icon>picture_as_pdf</mat-icon> Baixar PDF (simulação)</button>
+                }
                 @if (n.xmlDisponivel) {
-                  <button mat-stroked-button (click)="xml()"><mat-icon>code</mat-icon> Baixar XML autorizado</button>
-                } @else {
+                  <button mat-flat-button (click)="xml()"><mat-icon>code</mat-icon> Baixar XML da NFS-e</button>
+                } @else if (n.emissaoSimulada) {
                   <span class="pequeno suave">Notas simuladas não têm XML autorizado.</span>
+                } @else {
+                  <span class="pequeno suave">O XML desta nota não foi recebido da Sefin.</span>
+                }
+                @if (!n.emissaoSimulada) {
+                  <span class="pequeno suave">O PDF (DANFSe) ainda não é gerado pelo sistema.</span>
                 }
               </div>
             } @else {

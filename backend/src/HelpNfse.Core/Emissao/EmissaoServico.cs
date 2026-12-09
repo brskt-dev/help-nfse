@@ -24,6 +24,7 @@ public sealed class EmissaoServico(AppDbContext db, TimeProvider relogio, IProve
             .OrderBy(n => n.Tomador.Nome).ThenBy(n => n.Id).ToListAsync(ct);
         var emissor = await db.Emissores.AsNoTracking().SingleOrDefaultAsync(ct);
         var bloqueios = Validadores.ValidarEmissorParaEmissao(emissor);
+        bloqueios.AddRange(provedor.VerificarConfiguracao(emissor));
         return new PreviaEmissaoDto(prontas.Count, prontas.Sum(n => n.Valor ?? 0),
             prontas.Select(n => new ItemPreviaDto(n.Id, n.Identificacao, n.Tomador.Nome, n.Tomador.Documento, n.Valor ?? 0)).ToList(),
             bloqueios, provedor.Nome, provedor.Simulado);
@@ -50,6 +51,7 @@ public sealed class EmissaoServico(AppDbContext db, TimeProvider relogio, IProve
 
         var emissor = await db.Emissores.SingleOrDefaultAsync(ct);
         var bloqueios = Validadores.ValidarEmissorParaEmissao(emissor);
+        bloqueios.AddRange(provedor.VerificarConfiguracao(emissor));
         if (bloqueios.Count > 0) throw new ErroNegocio("Não é possível emitir: revise a configuração do emissor.", 400, bloqueios);
 
         var comp = await db.Competencias.SingleOrDefaultAsync(c => c.Id == competenciaId, ct)

@@ -18,7 +18,7 @@ public class NfseNacionalXmlTests
     private static readonly DateTimeOffset Agora = new(2026, 12, 3, 18, 0, 0, TimeSpan.Zero);
     private static readonly ParametrosGeracaoDps Parametros = new("2", "help-nfse-1.0", Agora);
 
-    private static DadosDps Dps(Action<DadosServico>? servico = null, Func<PrestadorDps, PrestadorDps>? prestador = null,
+    internal static DadosDps Dps(Action<DadosServico>? servico = null, Func<PrestadorDps, PrestadorDps>? prestador = null,
         Func<DadosTomador, DadosTomador>? tomador = null, string serie = "1", DateOnly? competencia = null)
     {
         var s = new DadosServico
@@ -78,7 +78,7 @@ public class NfseNacionalXmlTests
         };
     }
 
-    private static X509Certificate2 CertificadoDeTeste()
+    internal static X509Certificate2 CertificadoDeTeste()
     {
         using var rsa = RSA.Create(2048);
         var req = new CertificateRequest("CN=PRESTADOR TESTE LTDA:11222333000181, O=ICP-Brasil (teste)", rsa,

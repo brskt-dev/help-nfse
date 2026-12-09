@@ -143,7 +143,7 @@
                       } @else if (!l.recorrenciaAtiva) {
                         <span class="etiqueta" matTooltip="A recorrência foi desativada; a linha continua no histórico">Recorrência inativa</span>
                       }
-                      @if (l.cenarioSimulacao !== 'Sucesso') {
+                      @if (ambiente.simulacao() && l.cenarioSimulacao !== 'Sucesso') {
                         <span class="etiqueta alerta" matTooltip="Cenário de simulação desta linha">{{ rotuloCenario[l.cenarioSimulacao] }}</span>
                       }
                     </div>
@@ -288,7 +288,11 @@
       <button mat-menu-item (click)="consultar(l)"><mat-icon>manage_search</mat-icon> Consultar novamente</button>
     }
     @if (l.situacao === 'Emitida') {
-      <button mat-menu-item (click)="pdf(l)"><mat-icon>picture_as_pdf</mat-icon> Baixar PDF (simulação)</button>
+      @if (l.emissaoSimulada) {
+        <button mat-menu-item (click)="pdf(l)"><mat-icon>picture_as_pdf</mat-icon> Baixar PDF (simulação)</button>
+      } @else {
+        <button mat-menu-item (click)="xml(l)"><mat-icon>code</mat-icon> Baixar XML da NFS-e</button>
+      }
     }
     @if (editavel(l)) {
       <button mat-menu-item (click)="ignorar(l)"><mat-icon>block</mat-icon> Ignorar neste mês</button>

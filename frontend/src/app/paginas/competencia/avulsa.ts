@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { Ambiente } from '../../core/ambiente';
 import { Api } from '../../core/api';
 import { deslocarMes, documento, mensagemErro, opcoesMesReferencia, textoParaValor } from '../../core/formato';
 import { CenarioSimulacao, ClienteResumo, ServicoResumo } from '../../core/modelos';
@@ -65,14 +66,16 @@ import { MesAno } from '../../core/variaveis';
             }
           </select>
         </div>
-        <div class="campo c-4">
-          <label for="av-cenario">Cenário de simulação</label>
-          <select id="av-cenario" formControlName="cenarioSimulacao">
-            @for (c of cenarios; track c.valor) {
-              <option [ngValue]="c.valor">{{ c.rotulo }}</option>
-            }
-          </select>
-        </div>
+        @if (ambiente.simulacao()) {
+          <div class="campo c-4">
+            <label for="av-cenario">Cenário de simulação</label>
+            <select id="av-cenario" formControlName="cenarioSimulacao">
+              @for (c of cenarios; track c.valor) {
+                <option [ngValue]="c.valor">{{ c.rotulo }}</option>
+              }
+            </select>
+          </div>
+        }
         <app-texto-variavel
           [controle]="form.get('descricao')"
           rotulo="Descrição própria"
@@ -110,6 +113,7 @@ export class AvulsaDialog implements OnInit {
   protected readonly data = inject<{ competenciaId: number; rotulo: string; ano: number; mes: number }>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<AvulsaDialog>);
   private readonly api = inject(Api);
+  protected readonly ambiente = inject(Ambiente);
   private readonly fb = inject(FormBuilder);
   private readonly dialog = inject(MatDialog);
   protected readonly cenarios = CENARIOS;

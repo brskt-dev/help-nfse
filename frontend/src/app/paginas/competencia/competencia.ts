@@ -10,6 +10,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
+import { Ambiente } from '../../core/ambiente';
 import { Api } from '../../core/api';
 import {
   brl,
@@ -62,6 +63,7 @@ export class CompetenciaPagina {
   private readonly dialog = inject(MatDialog);
   private readonly snack = inject(MatSnackBar);
   private readonly downloads = inject(Downloads);
+  protected readonly ambiente = inject(Ambiente);
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly comp = signal<Competencia | null>(null);
@@ -332,6 +334,9 @@ export class CompetenciaPagina {
   }
   protected pdf(l: Linha): void {
     this.downloads.baixar(`/api/notas/${l.id}/pdf`, `SIMULACAO-sem-validade-fiscal-${l.numeroNfse}.pdf`);
+  }
+  protected xml(l: Linha): void {
+    this.downloads.baixar(`/api/notas/${l.id}/xml`, `nfse-${l.numeroNfse}.xml`);
   }
 
   protected detalhes(l: Linha, editar = false): void {

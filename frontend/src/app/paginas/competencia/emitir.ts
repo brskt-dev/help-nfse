@@ -29,6 +29,11 @@ import { Lote, PreviaEmissao } from '../../core/modelos';
       @if (previa(); as p) {
         @if (p.simulacao) {
           <div class="aviso erro"><mat-icon>science</mat-icon> Simulação, sem validade fiscal: nenhuma nota real será emitida.</div>
+        } @else {
+          <div class="aviso alerta">
+            <mat-icon>cloud_upload</mat-icon>
+            <span>As notas serão enviadas à <strong>homologação da NFS-e Nacional</strong> (Produção Restrita), sem validade jurídica.</span>
+          </div>
         }
         <div class="totais">
           <div>

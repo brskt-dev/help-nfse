@@ -7,6 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { Ambiente } from '../../core/ambiente';
 import { Api } from '../../core/api';
 import {
   brl,
@@ -52,6 +53,7 @@ export class NotaDetalheDialog implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly snack = inject(MatSnackBar);
   private readonly downloads = inject(Downloads);
+  protected readonly ambiente = inject(Ambiente);
 
   protected readonly nota = signal<NotaDetalhe | null>(null);
   protected readonly erros = signal<string[]>([]);

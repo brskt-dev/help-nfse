@@ -10,8 +10,16 @@ namespace HelpNfse.Api.Endpoints;
 
 public static class CadastroEndpoints
 {
+    /// <summary>Faixa permanente do topo: deixa claro que nada emitido aqui tem valor fiscal.</summary>
+    private static string Aviso(IProvedorNfse provedor) => provedor.Simulado
+        ? "SIMULAÇÃO — SEM VALIDADE FISCAL"
+        : "HOMOLOGAÇÃO NFS-e NACIONAL — SEM VALIDADE JURÍDICA";
+
     public static void MapSistemaEndpoints(this RouteGroupBuilder api)
     {
+        // Público (também aparece na tela de login): só informa o tipo de ambiente.
+        api.MapGet("/ambiente", (IProvedorNfse provedor) => new AmbienteDto(provedor.Simulado, Aviso(provedor))).AllowAnonymous();
+
         api.MapGet("/sistema", async (AppDbContext db, IProvedorNfse provedor, IOptions<OpcoesCertificado> cert,
             TimeProvider relogio, CancellationToken ct) =>
         {
@@ -19,8 +27,7 @@ public static class CadastroEndpoints
             var workers = await db.StatusWorkers.AsNoTracking().OrderByDescending(w => w.UltimoSinal).Take(5).ToListAsync(ct);
             var pendentes = await db.Trabalhos.CountAsync(t => t.Status == StatusTrabalho.Pendente || t.Status == StatusTrabalho.EmExecucao, ct);
             var versao = Environment.GetEnvironmentVariable("APP_VERSION") ?? typeof(Program).Assembly.GetName().Version?.ToString() ?? "dev";
-            return new SistemaDto(provedor.Nome, provedor.Simulado,
-                provedor.Simulado ? "SIMULAÇÃO — SEM VALIDADE FISCAL" : "",
+            return new SistemaDto(provedor.Nome, provedor.Simulado, Aviso(provedor),
                 cert.Value.Configurado,
                 workers.Select(w => new StatusWorkerDto(w.WorkerId, w.IniciadoEm, w.UltimoSinal, agora - w.UltimoSinal < TimeSpan.FromSeconds(45))).ToList(),
                 pendentes, versao);
