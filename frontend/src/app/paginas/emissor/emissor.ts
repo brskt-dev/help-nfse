@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,12 +8,21 @@ import { Api } from '../../core/api';
 import { dataHoraBr, mensagemErro } from '../../core/formato';
 import { Emissor, Sistema } from '../../core/modelos';
 import { OPCOES_APURACAO, OPCOES_DATA_COMPETENCIA, OPCOES_REGIME_ESPECIAL, OPCOES_SIMPLES, OPCOES_TOTAIS_TRIBUTOS } from '../../core/rotulos';
-import { CamposEndereco, formEndereco, limpar } from '../../compartilhado/formularios';
+import { ErroCampo } from '../../compartilhado/campo';
+import { CamposEndereco, conferirFormulario, formEndereco, limpar } from '../../compartilhado/formularios';
+import { Mascara, validarCnpj } from '../../compartilhado/mascara';
 import { ApagarDadosDialog } from './apagar-dados';
+
+/** Endereço do emissor: o código IBGE é obrigatório (define o município emissor da DPS). */
+function enderecoDoEmissor(fb: FormBuilder, e?: Emissor['endereco'] | null) {
+  const g = formEndereco(fb, e);
+  g.get('codigoMunicipio')!.addValidators(Validators.required);
+  return g;
+}
 
 @Component({
   selector: 'app-emissor',
-  imports: [ReactiveFormsModule, MatButtonModule, MatIconModule, CamposEndereco],
+  imports: [ReactiveFormsModule, MatButtonModule, MatIconModule, CamposEndereco, Mascara, ErroCampo],
   template: `
     <div class="pagina estreita">
       <header class="cabecalho-pagina">
@@ -39,10 +48,12 @@ import { ApagarDadosDialog } from './apagar-dados';
               <div class="campo c-8">
                 <label for="em-razao">Razão social</label>
                 <input id="em-razao" formControlName="razaoSocial" />
+                <app-erro-campo [controle]="form.get('razaoSocial')" mensagem="Informe a razão social." />
               </div>
               <div class="campo c-4">
                 <label for="em-cnpj">CNPJ</label>
-                <input id="em-cnpj" formControlName="cnpj" class="nums" />
+                <input id="em-cnpj" formControlName="cnpj" mascara="documento" class="nums" />
+                <app-erro-campo [controle]="form.get('cnpj')" mensagem="Informe um CNPJ válido." />
               </div>
               <div class="campo c-6">
                 <label for="em-fantasia">Nome fantasia <span class="opcional">opcional</span></label>
@@ -55,10 +66,12 @@ import { ApagarDadosDialog } from './apagar-dados';
               <div class="campo c-6">
                 <label for="em-email">E-mail <span class="opcional">opcional</span></label>
                 <input id="em-email" formControlName="email" type="email" />
+                <app-erro-campo [controle]="form.get('email')" mensagem="E-mail inválido." />
               </div>
               <div class="campo c-6">
                 <label for="em-telefone">Telefone <span class="opcional">opcional</span></label>
-                <input id="em-telefone" formControlName="telefone" inputmode="tel" />
+                <input id="em-telefone" formControlName="telefone" mascara="telefone" placeholder="(00) 00000-0000" class="nums" />
+                <app-erro-campo [controle]="form.get('telefone')" mensagem="Informe o DDD e o número." />
               </div>
             </div>
           </section>
@@ -129,7 +142,7 @@ import { ApagarDadosDialog } from './apagar-dados';
             <div class="corpo grade">
               <div class="campo c-4">
                 <label for="em-serie">Série</label>
-                <input id="em-serie" formControlName="serieDps" maxlength="5" inputmode="numeric" />
+                <input id="em-serie" formControlName="serieDps" mascara="digitos" maxlength="5" class="nums" />
                 <small>1 a 49999 para aplicativo próprio.</small>
               </div>
               <div class="campo c-4">
@@ -279,6 +292,7 @@ import { ApagarDadosDialog } from './apagar-dados';
 })
 export class EmissorPagina implements OnInit {
   private readonly api = inject(Api);
+  private readonly el = inject(ElementRef<HTMLElement>);
   private readonly fb = inject(FormBuilder);
   private readonly snack = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
@@ -296,11 +310,11 @@ export class EmissorPagina implements OnInit {
   protected readonly form = this.fb.group({
     razaoSocial: ['', Validators.required],
     nomeFantasia: [''],
-    cnpj: ['', Validators.required],
+    cnpj: ['', [Validators.required, validarCnpj]],
     inscricaoMunicipal: [''],
     email: ['', Validators.email],
-    telefone: [''],
-    endereco: formEndereco(this.fb),
+    telefone: ['', Validators.minLength(10)],
+    endereco: enderecoDoEmissor(this.fb),
     opcaoSimplesNacional: ['NaoInformado'],
     regimeApuracaoSimples: ['NaoInformado'],
     regimeEspecialTributacao: ['NaoInformado'],
@@ -318,11 +332,15 @@ export class EmissorPagina implements OnInit {
 
   private preencher(e: Emissor): void {
     this.emissor.set(e);
-    this.form.setControl('endereco', formEndereco(this.fb, e.endereco));
+    this.form.setControl('endereco', enderecoDoEmissor(this.fb, e.endereco));
     this.form.patchValue({ ...e, endereco: undefined } as never);
   }
 
   protected salvar(): void {
+    if (!conferirFormulario(this.form, this.el.nativeElement)) {
+      this.erros.set(['Confira os campos destacados.']);
+      return;
+    }
     this.salvando.set(true);
     this.erros.set([]);
     const v = limpar(this.form.getRawValue());

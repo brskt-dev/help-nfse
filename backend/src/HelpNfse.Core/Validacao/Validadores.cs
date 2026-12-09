@@ -13,6 +13,7 @@ public static partial class Validadores
     [GeneratedRegex(@"^\d{6}$")] private static partial Regex SeisDigitos();
     [GeneratedRegex(@"^\d{7}$")] private static partial Regex SeteDigitos();
     [GeneratedRegex(@"^\d{8}$")] private static partial Regex OitoDigitos();
+    [GeneratedRegex(@"^\d{9}$")] private static partial Regex NoveDigitos();
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")] private static partial Regex Email();
     [GeneratedRegex(@"^\d{1,5}$")] private static partial Regex Serie();
     [GeneratedRegex(@"\{[a-z_]+\}", RegexOptions.IgnoreCase)] private static partial Regex Marcador();
@@ -36,7 +37,9 @@ public static partial class Validadores
         else ValidarValor(nota.Valor.Value, erros);
 
         ValidarTomador(nota.Tomador, erros);
-        ValidarServico(nota.Servico, erros, exigirCodigos: true);
+        ValidarServico(nota.Servico, erros, exigirCodigos: true, textoFinal: true);
+        if (nota.Servico.IssRetido && nota.Servico.AliquotaIss is null)
+            erros.Add("Este cliente retém o ISS: informe a alíquota do ISS (E0621).");
 
         foreach (var campo in Separar(nota.CamposPendentesDeRevisao))
             erros.Add($"Revise o campo \"{NomeCampo(campo)}\" neste mês.");
@@ -70,18 +73,24 @@ public static partial class Validadores
         if (!string.IsNullOrWhiteSpace(e.Uf) && e.Uf.Length != 2) erros.Add($"UF {sufixo} deve ter 2 letras.");
     }
 
-    public static void ValidarServico(DadosServico s, List<string> erros, bool exigirCodigos)
+    /// <summary>
+    /// Regras do serviço.
+    /// </summary>
+    /// <param name="exigirCodigos">Exige os campos sem os quais a DPS não pode ser gerada (cadastro de serviço e
+    /// "marcar como pronta").</param>
+    /// <param name="textoFinal">O texto já é o da nota, sem marcadores como {mes} (só ao marcar como pronta).</param>
+    public static void ValidarServico(DadosServico s, List<string> erros, bool exigirCodigos, bool textoFinal = false)
     {
         if (string.IsNullOrWhiteSpace(s.Descricao)) erros.Add("Informe a descrição do serviço.");
         else
         {
             if (s.Descricao.Length > TamanhoMaximoDescricao) erros.Add($"A descrição deve ter no máximo {TamanhoMaximoDescricao} caracteres.");
-            if (exigirCodigos && Marcador().IsMatch(s.Descricao)) erros.Add("A descrição contém um marcador não substituído (ex.: {mes}).");
+            if (textoFinal && Marcador().IsMatch(s.Descricao)) erros.Add("A descrição contém um marcador não substituído (ex.: {mes}).");
         }
 
         if (string.IsNullOrWhiteSpace(s.CodigoTributacaoNacional))
         {
-            if (exigirCodigos) erros.Add("Informe o código de tributação nacional (confirmar com o contador).");
+            if (exigirCodigos) erros.Add("Informe o código de tributação nacional.");
         }
         else if (!SeisDigitos().IsMatch(s.CodigoTributacaoNacional)) erros.Add("Código de tributação nacional deve ter 6 dígitos.");
 
@@ -91,12 +100,26 @@ public static partial class Validadores
         }
         else if (!SeteDigitos().IsMatch(s.CodigoMunicipioPrestacao)) erros.Add("Código IBGE do município de prestação deve ter 7 dígitos.");
 
-        if (s.AliquotaIss is { } a && (a < 0 || a > 100)) erros.Add("Alíquota do ISS deve estar entre 0 e 100%.");
+        if (exigirCodigos && s.TributacaoIssqn == TributacaoIssqn.NaoInformado) erros.Add("Informe a tributação do ISSQN.");
+
+        if (!string.IsNullOrWhiteSpace(s.CodigoNbs) && !NoveDigitos().IsMatch(s.CodigoNbs)) erros.Add("Código NBS deve ter 9 dígitos.");
+        if (!string.IsNullOrWhiteSpace(s.CodigoTributacaoMunicipal) && !TresDigitos().IsMatch(s.CodigoTributacaoMunicipal))
+            erros.Add("Código de tributação municipal deve ter 3 dígitos.");
+        if (s.AliquotaIss is { } a && (a < 0 || a > 5)) erros.Add("Alíquota do ISS deve estar entre 0 e 5% (E0595).");
+
+        // IBS/CBS: opcional, mas, se informado, precisa do CST e do cClassTrib (sem eles o grupo não é enviado) e do
+        // código NBS (E0322).
+        var temIbsCbs = !string.IsNullOrWhiteSpace(s.CstIbsCbs) || !string.IsNullOrWhiteSpace(s.ClassificacaoTributariaIbsCbs)
+                        || !string.IsNullOrWhiteSpace(s.IndicadorOperacaoIbsCbs);
         if (!string.IsNullOrWhiteSpace(s.CstIbsCbs) && !TresDigitos().IsMatch(s.CstIbsCbs)) erros.Add("CST do IBS/CBS deve ter 3 dígitos.");
         if (!string.IsNullOrWhiteSpace(s.ClassificacaoTributariaIbsCbs) && !SeisDigitos().IsMatch(s.ClassificacaoTributariaIbsCbs))
             erros.Add("Classificação tributária do IBS/CBS (cClassTrib) deve ter 6 dígitos.");
         if (!string.IsNullOrWhiteSpace(s.IndicadorOperacaoIbsCbs) && !SeisDigitos().IsMatch(s.IndicadorOperacaoIbsCbs))
             erros.Add("Indicador de operação do IBS/CBS deve ter 6 dígitos.");
+        if (temIbsCbs && (string.IsNullOrWhiteSpace(s.CstIbsCbs) || string.IsNullOrWhiteSpace(s.ClassificacaoTributariaIbsCbs)))
+            erros.Add("Para informar IBS/CBS, preencha o CST e a classificação tributária (cClassTrib), ou deixe a seção em branco.");
+        if (temIbsCbs && string.IsNullOrWhiteSpace(s.CodigoNbs)) erros.Add("Com IBS/CBS informado, o código NBS é obrigatório (E0322).");
+
         if (s.InformacoesComplementares?.Length > TamanhoMaximoDescricao)
             erros.Add($"Informações complementares devem ter no máximo {TamanhoMaximoDescricao} caracteres.");
     }
@@ -159,7 +182,7 @@ public static partial class Validadores
         Documento = DocumentoFiscal.Normalizar(t.Documento),
         Nome = (t.Nome ?? "").Trim(),
         Email = Formatos.Limpar(t.Email),
-        Telefone = Formatos.Limpar(t.Telefone),
+        Telefone = Formatos.Limpar(Formatos.ApenasDigitos(t.Telefone)),
         InscricaoMunicipal = Formatos.Limpar(t.InscricaoMunicipal),
         Endereco = NormalizarEndereco(t.Endereco ?? new()),
     };

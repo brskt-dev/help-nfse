@@ -51,7 +51,7 @@ interface.
 | Código de tributação municipal | Serviço | Vazio nos exemplos |
 | Tributação do ISSQN e município de incidência | Serviço | Exemplo: operação tributável no município do prestador |
 | **ISS retido** pelo tomador e alíquota | Cliente (retenção) e Serviço (alíquota) | Varia por tomador. Com retenção, a nota mostra a alíquota aplicada; sem retenção, não |
-| **IBS/CBS** (Reforma Tributária): CST, cClassTrib, indicador da operação | Serviço | Exemplos: CST 000, cClassTrib 000001, indicador 030101. Os valores são apurados pelo sistema nacional; o help-nfse não calcula tributos. A FAQ diz que, no Simples, o grupo é obrigatório só a partir de 2027, mas a regra E0855 não faz essa exceção |
+| **IBS/CBS** (Reforma Tributária): CST, cClassTrib, indicador da operação | Serviço | Exemplos: CST 000, cClassTrib 000001, indicador 030101. Os valores são apurados pelo sistema nacional; o help-nfse não calcula tributos. No Simples, o grupo é opcional até 2026 (FAQ); em homologação, uma nota do Simples sem IBS/CBS foi autorizada. Na tela, a seção é opcional e recolhida |
 | Endereço do tomador: obrigatório? | Cliente | Os exemplos trazem endereço completo dos tomadores |
 | Uso de CPF e de CNPJ alfanumérico | Cliente | A validação já aceita o CNPJ alfanumérico |
 | Informações complementares padrão | Serviço | Nos exemplos, só o texto da Lei 12.741/2012 (gerado pelo emissor nacional) |

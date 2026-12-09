@@ -80,6 +80,23 @@ Marcadores aceitos na descrição e nas informações complementares:
 Escritos em MAIÚSCULAS, geram texto em maiúsculas (ex.: "MÊS DE REFERÊNCIA {MES_REFERENCIA}" vira
 "MÊS DE REFERÊNCIA OUTUBRO").
 
+### Formatação e obrigatórios nos formulários
+
+- **Máscaras** (`compartilhado/mascara.ts`): CPF/CNPJ (inclusive o alfanumérico), telefone, CEP, código de
+  tributação nacional (`00.00.00`), NBS (`0.0000.00.00`) e campos só de dígitos. A pontuação existe só na tela; o
+  formulário e o banco guardam o valor limpo. Ao colar, texto como "CNPJ: 11.222.333/0001-81" ou "+55 11 ..." é
+  aproveitado. O backend limpa de novo ao salvar.
+- **Código IBGE:** ao lado do campo aparece o nome do município (`GET /api/municipios/{codigo}`, mesma tabela do
+  DANFSe); no endereço, município e UF vazios são preenchidos.
+- **Serviço:** são obrigatórios no cadastro o que a DPS exige: descrição, código de tributação nacional,
+  município da prestação e tributação do ISSQN. O resto é opcional, com a dependência explicada na tela:
+  - NBS: obrigatório só com IBS/CBS (E0322);
+  - alíquota do ISS: só vai na DPS quando o cliente retém o ISS e, nesse caso, é exigida ao marcar a linha
+    como pronta (E0621); no máximo 5% (E0595);
+  - IBS/CBS: seção recolhida e opcional; se preenchida, exige CST, cClassTrib e NBS.
+- As mesmas regras valem ao **marcar como pronta**, para que nenhuma nota chegue ao envio e seja recusada por
+  um campo do cadastro.
+
 ## Situações da nota
 
 ```

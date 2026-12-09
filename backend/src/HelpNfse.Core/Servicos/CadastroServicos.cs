@@ -193,7 +193,7 @@ public sealed class ServicoCatalogoServico(AppDbContext db, TimeProvider relogio
         s.AtualizadoEm = agora;
         var erros = new List<string>();
         if (string.IsNullOrWhiteSpace(s.Nome)) erros.Add("Informe o nome do serviço.");
-        Validadores.ValidarServico(d, erros, exigirCodigos: false);
+        Validadores.ValidarServico(d, erros, exigirCodigos: true);
         if (erros.Count > 0) throw new ErroNegocio("Verifique os dados do serviço.", 400, erros);
     }
 

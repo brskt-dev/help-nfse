@@ -94,6 +94,7 @@ app.MapGet("/health", Saude.VerificarAsync).AllowAnonymous().ExcludeFromDescript
 var api = app.MapGroup("/api");
 api.MapAuthEndpoints();
 api.MapSistemaEndpoints();
+api.MapMunicipioEndpoints();
 api.MapEmissorEndpoints();
 api.MapManutencaoEndpoints();
 api.MapClienteServicoEndpoints();

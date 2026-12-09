@@ -188,7 +188,11 @@ public class HistoricoTests(PostgresServidor servidor) : TesteComBanco(servidor)
         var (compId, _) = await A.PrepararProntasAsync(1);
         var avulsa = await A.Com<NotaServico, NotaDetalheDto>(s => s.CriarAvulsaAsync(compId, new CriarAvulsaDto("Avulsa",
             new DadosTomador { Documento = Ambiente.CnpjValido(), Nome = "Tomador Avulso" },
-            new DadosServico { Descricao = "Serviço avulso", CodigoTributacaoNacional = "010101", CodigoMunicipioPrestacao = "3550308" },
+            new DadosServico
+            {
+                Descricao = "Serviço avulso", CodigoTributacaoNacional = "010101", CodigoMunicipioPrestacao = "3550308",
+                TributacaoIssqn = TributacaoIssqn.OperacaoTributavel,
+            },
             50m, null), default));
         await A.MarcarProntasAsync(avulsa.Id);
         await A.SolicitarEmissaoAsync(compId);

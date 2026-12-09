@@ -247,6 +247,9 @@ public sealed record SistemaDto(
     int TrabalhosPendentes, string Versao);
 public sealed record AmbienteDto(bool Simulacao, string Aviso);
 
+/// <summary>Município pela tabela do IBGE (nome e UF), para conferir códigos digitados.</summary>
+public sealed record MunicipioDto(string Codigo, bool Encontrado, string? Nome, string? Uf);
+
 /// <summary>Quantidade de registros apagáveis pela limpeza dos dados de teste.</summary>
 public sealed record ResumoDadosDto(int Clientes, int Servicos, int Recorrencias, int Meses, int Notas, int Envios);
 

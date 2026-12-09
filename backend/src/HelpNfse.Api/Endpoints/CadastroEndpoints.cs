@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using HelpNfse.Core.Configuracao;
 using HelpNfse.Core.Dados;
+using HelpNfse.Core.Documentos.Danfse;
 using HelpNfse.Core.Dominio;
 using HelpNfse.Core.Provedores;
 using HelpNfse.Core.Servicos;
@@ -32,6 +33,18 @@ public static class CadastroEndpoints
                 cert.Value.Configurado,
                 workers.Select(w => new StatusWorkerDto(w.WorkerId, w.IniciadoEm, w.UltimoSinal, agora - w.UltimoSinal < TimeSpan.FromSeconds(45))).ToList(),
                 pendentes, versao);
+        });
+    }
+
+    public static void MapMunicipioEndpoints(this RouteGroupBuilder api)
+    {
+        // Tabela do IBGE embutida (a mesma do DANFSe): mostra o nome do município ao lado do código digitado.
+        api.MapGet("/municipios/{codigo}", (string codigo) =>
+        {
+            var c = Formatos.ApenasDigitos(codigo);
+            return RecursosDanfse.Municipio(c) is { } m
+                ? new MunicipioDto(c, true, m.Nome, m.Uf)
+                : new MunicipioDto(c, false, null, null);
         });
     }
 

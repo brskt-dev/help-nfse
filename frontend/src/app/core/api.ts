@@ -13,6 +13,7 @@ import {
   Emissor,
   Linha,
   LinhaResumo,
+  Municipio,
   Lote,
   NotaDetalhe,
   PreviaEmissao,
@@ -82,6 +83,11 @@ export class Api {
 
   sistema(): Observable<Sistema> {
     return this.http.get<Sistema>('/api/sistema');
+  }
+
+  /** Nome e UF do município pelo código IBGE (tabela embutida no servidor). */
+  municipio(codigo: string): Observable<Municipio> {
+    return this.http.get<Municipio>(`/api/municipios/${encodeURIComponent(codigo)}`);
   }
 
   // Emissor

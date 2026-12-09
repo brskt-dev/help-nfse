@@ -100,6 +100,8 @@ Resultado do `tools/diagnostico-nfse.ps1` com o certificado A1 do usuário, em P
   - Depois do deploy da correção, a consulta automática gravou a nota como **Emitida**, com número e XML, sem
     reenvio.
   - A DPS foi assinada com o **SHA-1** (padrão) e o `dhEmi` com a hora do servidor: os dois foram aceitos.
+  - Emissor do Simples Nacional, competência 09/12/2026 e **sem o grupo IBS/CBS**: autorizada. Na Produção Restrita,
+    a E0855 não barrou o Simples sem IBS/CBS, como diz a FAQ (obrigatório para o Simples só em 2027).
 - **DANFSe:** o PDF gerado do XML autorizado foi conferido com a nota no portal nacional, sem diferenças.
 
 ## Implementado
@@ -222,8 +224,8 @@ na VPS até um `env-unset` de cada chave `Certificado__*`.
 Confirmados no envio de 09/12/2026: o algoritmo de assinatura (SHA-1) e o `dhEmi` com a hora do servidor.
 
 1. **Com o contador, no setup do cliente final** (ver [pendencias-homologacao.md](pendencias-homologacao.md)):
-   - IBS/CBS para Simples Nacional em competências a partir de 01/10/2026. A FAQ diz que é obrigatório só a partir
-     de 2027; a E0855 não faz exceção.
+   - IBS/CBS para o Simples Nacional: aceito sem o grupo em homologação (09/12/2026). Confirmar se vale também na
+     produção e se a empresa do cliente final quer enviar.
    - Totais de tributos: valor do `pTotTribSN`.
 2. **Se a Produção Restrita usa os cadastros reais** de CNPJ, CNC e Simples.
 3. **Se a E0014 vem em 400** e se a resposta de duplicidade traz a chave. O sistema não depende disso: consulta por
