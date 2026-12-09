@@ -9,6 +9,8 @@ public sealed class ProvedorComGancho(ProvedorSimulado interno, ProvedorComGanch
     public sealed class Gancho
     {
         public Func<Task>? AntesDoEnvio { get; set; }
+        public Func<ResultadoEnvio, ResultadoEnvio>? DepoisDoEnvio { get; set; }
+        public Func<ResultadoConsulta, ResultadoConsulta>? DepoisDaConsulta { get; set; }
     }
 
     public string Nome => interno.Nome;
@@ -19,9 +21,13 @@ public sealed class ProvedorComGancho(ProvedorSimulado interno, ProvedorComGanch
     public async Task<ResultadoEnvio> EmitirAsync(DadosDps dps, ContextoEnvio contexto, CancellationToken ct)
     {
         if (gancho.AntesDoEnvio is { } g) await g();
-        return await interno.EmitirAsync(dps, contexto, ct);
+        var r = await interno.EmitirAsync(dps, contexto, ct);
+        return gancho.DepoisDoEnvio is { } d ? d(r) : r;
     }
 
-    public Task<ResultadoConsulta> ConsultarPorDpsAsync(string identificadorDps, CancellationToken ct) =>
-        interno.ConsultarPorDpsAsync(identificadorDps, ct);
+    public async Task<ResultadoConsulta> ConsultarPorDpsAsync(string identificadorDps, CancellationToken ct)
+    {
+        var r = await interno.ConsultarPorDpsAsync(identificadorDps, ct);
+        return gancho.DepoisDaConsulta is { } d ? d(r) : r;
+    }
 }

@@ -446,7 +446,7 @@ public sealed class ProcessadorEmissao(
         nota.Situacao = SituacaoNota.Emitida;
         nota.NumeroNfse = nfse.NumeroNfse;
         nota.ChaveAcesso = nfse.ChaveAcesso;
-        nota.EmitidaEm = nfse.EmitidaEm;
+        nota.EmitidaEm = nfse.EmitidaEm.ToUniversalTime(); // timestamptz só aceita UTC (Npgsql)
         nota.EmissaoSimulada = nfse.Simulada;
         nota.XmlAutorizado = nfse.Simulada ? null : nfse.XmlAutorizado;
         nota.UltimaMensagem = nfse.Simulada ? "Emitida (SIMULAÇÃO — sem validade fiscal)." : "Emitida.";

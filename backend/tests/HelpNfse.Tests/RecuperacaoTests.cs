@@ -103,6 +103,45 @@ public class RecuperacaoTests(PostgresServidor servidor) : TesteComBanco(servido
         Assert.Equal(TipoTentativa.Consulta, nota.Tentativas.MaxBy(x => x.Sequencia)!.Tipo);
     }
 
+    [Fact]
+    public async Task Autorizacao_com_horario_em_fuso_de_brasilia_e_gravada_em_utc()
+    {
+        // A Sefin devolve dhProc com -03:00; o Npgsql recusa gravar timestamptz fora de UTC.
+        var brasilia = TimeSpan.FromHours(-3);
+        DateTimeOffset? horarioSefin = null;
+        _gancho.DepoisDoEnvio = r => r is ResultadoEnvio.Autorizada a
+            ? new ResultadoEnvio.Autorizada(a.Nfse with { EmitidaEm = (horarioSefin = a.Nfse.EmitidaEm.ToOffset(brasilia)).Value })
+            : r;
+        var (compId, notas) = await A.PrepararProntasAsync(1);
+        await A.SolicitarEmissaoAsync(compId);
+
+        await A.ProcessarDisponiveisAsync();
+
+        var nota = await A.NotaAsync(notas[0]);
+        Assert.Equal(SituacaoNota.Emitida, nota.Situacao);
+        Assert.Equal(brasilia, horarioSefin!.Value.Offset);
+        Assert.Equal(horarioSefin.Value.UtcDateTime, nota.EmitidaEm!.Value.UtcDateTime);
+    }
+
+    [Fact]
+    public async Task Consulta_com_horario_em_fuso_de_brasilia_e_gravada_em_utc()
+    {
+        var brasilia = TimeSpan.FromHours(-3);
+        _gancho.DepoisDaConsulta = r => r is ResultadoConsulta.Encontrada e
+            ? new ResultadoConsulta.Encontrada(e.Nfse with { EmitidaEm = e.Nfse.EmitidaEm.ToOffset(brasilia) })
+            : r;
+        var (compId, notas) = await A.PrepararProntasAsync(1, cenario: CenarioSimulacao.TimeoutEmitida);
+        await A.SolicitarEmissaoAsync(compId);
+
+        await A.ProcessarDisponiveisAsync();
+        A.Relogio.Avancar(TimeSpan.FromMinutes(10));
+        await A.ProcessarDisponiveisAsync();
+
+        var nota = await A.NotaAsync(notas[0]);
+        Assert.Equal(SituacaoNota.Emitida, nota.Situacao);
+        Assert.Equal(TipoTentativa.Consulta, nota.Tentativas.MaxBy(x => x.Sequencia)!.Tipo);
+    }
+
     private readonly ProvedorComGancho.Gancho _gancho = new();
 
     protected override void ConfigurarServicos(IServiceCollection services)

@@ -93,6 +93,10 @@ Resultado do `tools/diagnostico-nfse.ps1` com o certificado A1 do usuário, em P
     posições; o número da NFS-e continua nas posições 24 a 36).
   - **Quando a Sefin trocar de novo o leiaute,** o sintoma é o mesmo E1235. Confira a data do pacote XSD na página
     da Produção Restrita e atualize `Esquemas/` e `LeiauteDps.Versao`.
+- **Segundo envio (09/12/2026): autorizado (HTTP 201)**, mas a resposta não foi gravada. A Sefin devolve o
+  `dhProc` com fuso (`-03:00`), e o Npgsql só grava `timestamptz` em UTC. A falha deixava a tentativa aberta, e
+  o worker repetia a **consulta** a cada 2 minutos, sem reenviar: a proteção contra envio duplicado funcionou.
+  Corrigido: o horário da NFS-e é convertido para UTC no provedor e no processador.
 
 ## Implementado
 

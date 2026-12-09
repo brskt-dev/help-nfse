@@ -1,5 +1,6 @@
 using HelpNfse.Core.Configuracao;
 using HelpNfse.Core.Emissao;
+using HelpNfse.Core.Provedores;
 using HelpNfse.Core.Provedores.Simulacao;
 using Microsoft.Extensions.Options;
 
@@ -11,6 +12,7 @@ namespace HelpNfse.Worker;
 /// </summary>
 public sealed class ServicoFilaEmissao(
     ProcessadorEmissao processador,
+    IProvedorNfse provedor,
     IOptions<OpcoesEmissao> opcoes,
     IOptions<OpcoesSimulacao> simulacao,
     TimeProvider relogio,
@@ -23,8 +25,9 @@ public sealed class ServicoFilaEmissao(
     {
         var workerId = string.IsNullOrWhiteSpace(opcoes.Value.WorkerId) ? $"worker-{Environment.MachineName}" : opcoes.Value.WorkerId!;
         var iniciadoEm = relogio.GetUtcNow();
-        log.LogInformation("Worker {WorkerId} iniciado. Provedor: SIMULAÇÃO — SEM VALIDADE FISCAL. Interrupção real habilitada: {Interrupcao}",
-            workerId, simulacao.Value.PermitirInterrupcaoReal);
+        log.LogInformation("Worker {WorkerId} iniciado. Provedor: {Provedor} ({Validade}). Interrupção real habilitada: {Interrupcao}",
+            workerId, provedor.Nome, provedor.Simulado ? "simulação, sem validade fiscal" : "homologação, sem validade jurídica",
+            simulacao.Value.PermitirInterrupcaoReal);
 
         await AguardarBancoAsync(workerId, iniciadoEm, stoppingToken);
         var recuperados = await processador.RecuperarTrabalhosInterrompidosAsync(workerId, stoppingToken);

@@ -277,8 +277,9 @@ public sealed class ProvedorNfseNacional : IProvedorNfse, IDisposable
         {
             _log.LogWarning("XML da NFS-e {Chave} não pôde ser lido: {Erro}", chave, e.GetType().Name);
         }
+        // A Sefin informa o horário com fuso (ex.: -03:00); o banco grava timestamptz só em UTC.
         return new NfseAutorizada(numero ?? SefinNacional.NumeroNaChave(chave) ?? chave, chave,
-            dhProc ?? processadaEm ?? _relogio.GetUtcNow(), xml, Simulada: false);
+            (dhProc ?? processadaEm ?? _relogio.GetUtcNow()).ToUniversalTime(), xml, Simulada: false);
     }
 
     private Conexao ObterConexao()

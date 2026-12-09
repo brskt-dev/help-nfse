@@ -82,6 +82,7 @@ public class ProvedorNfseNacionalTests
         Assert.False(a.Nfse.Simulada);
         Assert.Contains("<nNFSe>17</nNFSe>", a.Nfse.XmlAutorizado);
         Assert.Equal(new DateTimeOffset(2026, 12, 9, 13, 0, 0, TimeSpan.Zero), a.Nfse.EmitidaEm);
+        Assert.Equal(TimeSpan.Zero, a.Nfse.EmitidaEm.Offset); // dhProc vem com -03:00; o banco só grava UTC
 
         var (metodo, url, corpo) = Assert.Single(sefin.Chamadas);
         Assert.Equal(HttpMethod.Post, metodo);
