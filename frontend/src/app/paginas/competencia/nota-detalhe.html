@@ -282,7 +282,9 @@
               </dl>
               <div class="acoes-form">
                 @if (n.pdfDisponivel) {
-                  <button mat-flat-button (click)="pdf()"><mat-icon>picture_as_pdf</mat-icon> Baixar PDF (simulação)</button>
+                  <button mat-flat-button (click)="pdf()">
+                    <mat-icon>picture_as_pdf</mat-icon> {{ n.emissaoSimulada ? 'Baixar PDF (simulação)' : 'Baixar PDF (DANFSe)' }}
+                  </button>
                 }
                 @if (n.xmlDisponivel) {
                   <button mat-flat-button (click)="xml()"><mat-icon>code</mat-icon> Baixar XML da NFS-e</button>
@@ -291,8 +293,8 @@
                 } @else {
                   <span class="pequeno suave">O XML desta nota não foi recebido da Sefin.</span>
                 }
-                @if (!n.emissaoSimulada) {
-                  <span class="pequeno suave">O PDF (DANFSe) ainda não é gerado pelo sistema.</span>
+                @if (!n.emissaoSimulada && !n.pdfDisponivel) {
+                  <span class="pequeno suave">Sem o XML, o PDF (DANFSe) não pode ser gerado. Consulte a nota no Portal Nacional pela chave.</span>
                 }
               </div>
             } @else {

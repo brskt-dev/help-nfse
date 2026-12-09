@@ -50,8 +50,9 @@ notas técnicas e a documentação das APIs. Não usar endpoints de memória e n
 - [ ] **Data de competência**: limites (ex.: não pode ser futura). A regra "último dia do mês" pode gerar data
       futura se a emissão ocorrer antes do fim do mês.
 - [x] **XML autorizado**: vem em `nfseXmlGZipB64` no envio e na consulta; fica em `notas.xml_autorizado`.
-- [ ] **DANFSe**: o leiaute oficial é o **DANFSe v2.0**, com QR Code. Verificar se há serviço oficial
-      para obter o PDF; se não houver, gerar conforme o leiaute. Não presumir endpoint de PDF.
+- [x] **DANFSe**: não há serviço oficial ativo (a API do ADN foi suspensa em 03/08/2026). O PDF é gerado
+      localmente pelo leiaute DANFSe v2.0 da NT 008 v1.02, com QR Code
+      (ver [integracao-nfse-nacional.md](integracao-nfse-nacional.md#danfse-nt-008-v102)).
 - [ ] Limites de requisição e janelas de manutenção, para ajustar esperas e o tamanho do bloqueio.
 
 ## 3. Ajustes técnicos previstos

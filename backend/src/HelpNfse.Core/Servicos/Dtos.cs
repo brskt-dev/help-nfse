@@ -122,7 +122,9 @@ public sealed record LinhaDto(
     DateTimeOffset? EmitidaEm,
     int Tentativas,
     uint Versao,
-    bool EmissaoSimulada);
+    bool EmissaoSimulada,
+    /// <summary>XML autorizado guardado: permite baixar o XML e o PDF (DANFSe) de nota real.</summary>
+    bool XmlDisponivel);
 
 public sealed record CompetenciaDto(
     int Ano,

@@ -9,6 +9,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" />
     <PackageReference Include="QuestPDF" />
+    <PackageReference Include="QRCoder" />
     <PackageReference Include="System.Security.Cryptography.Xml" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
@@ -18,6 +19,8 @@
   <ItemGroup>
     <!-- Esquemas XSD oficiais da NFS-e Nacional (Produção Restrita, 08/12/2026, leiaute 1.02). -->
     <EmbeddedResource Include="Provedores\NfseNacional\Esquemas\*.xsd" LogicalName="NfseNacional.Esquemas.%(Filename)%(Extension)" />
+    <!-- DANFSe (NT 008): logomarca oficial, fonte Liberation Sans (OFL) e tabela de municípios do IBGE. -->
+    <EmbeddedResource Include="Documentos\Danfse\Recursos\*.png;Documentos\Danfse\Recursos\*.ttf;Documentos\Danfse\Recursos\*.tsv" LogicalName="Danfse.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="HelpNfse.Tests" />

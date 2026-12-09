@@ -28,6 +28,16 @@
     </div>
     @if (comp()?.aberta) {
       <div class="acoes">
+        @if (emitidas() > 0) {
+          <button
+            mat-stroked-button
+            (click)="baixarEmitidas()"
+            [disabled]="baixandoZip()"
+            matTooltip="PDF (DANFSe) e XML de todas as notas emitidas neste mês, em um arquivo ZIP"
+          >
+            <mat-icon>folder_zip</mat-icon> {{ baixandoZip() ? 'Gerando ZIP…' : 'Baixar emitidas (ZIP)' }}
+          </button>
+        }
         <button mat-stroked-button (click)="avulsa()"><mat-icon>add</mat-icon> Nota avulsa</button>
         <button mat-flat-button (click)="emitir()" [disabled]="prontas().quantidade === 0">
           <mat-icon>send</mat-icon> Emitir prontas
@@ -290,8 +300,11 @@
     @if (l.situacao === 'Emitida') {
       @if (l.emissaoSimulada) {
         <button mat-menu-item (click)="pdf(l)"><mat-icon>picture_as_pdf</mat-icon> Baixar PDF (simulação)</button>
-      } @else {
+      } @else if (l.xmlDisponivel) {
+        <button mat-menu-item (click)="pdf(l)"><mat-icon>picture_as_pdf</mat-icon> Baixar PDF (DANFSe)</button>
         <button mat-menu-item (click)="xml(l)"><mat-icon>code</mat-icon> Baixar XML da NFS-e</button>
+      } @else {
+        <button mat-menu-item disabled><mat-icon>picture_as_pdf</mat-icon> PDF e XML indisponíveis (XML não recebido)</button>
       }
     }
     @if (editavel(l)) {

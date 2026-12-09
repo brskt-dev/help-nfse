@@ -90,6 +90,8 @@ export class CompetenciaPagina {
   });
   protected readonly total = computed(() => this.resumo().reduce((acc, r) => acc + (r.situacao === 'Ignorada' ? 0 : r.total), 0));
   protected readonly prontas = computed(() => this.resumo().find((r) => r.situacao === 'Pronta')!);
+  protected readonly emitidas = computed(() => this.resumo().find((r) => r.situacao === 'Emitida')?.quantidade ?? 0);
+  protected readonly baixandoZip = signal(false);
   protected readonly quantidadeTodas = computed(() => this.comp()?.linhas.length ?? 0);
   /** Pendente, Pronta e Emitida sempre aparecem; as demais só quando há linhas nelas. */
   protected readonly filtrosVisiveis = computed(() =>
@@ -333,10 +335,21 @@ export class CompetenciaPagina {
     });
   }
   protected pdf(l: Linha): void {
-    this.downloads.baixar(`/api/notas/${l.id}/pdf`, `SIMULACAO-sem-validade-fiscal-${l.numeroNfse}.pdf`);
+    const nome = l.emissaoSimulada ? `SIMULACAO-sem-validade-fiscal-${l.numeroNfse}.pdf` : `NFS-e ${l.numeroNfse}.pdf`;
+    void this.downloads.baixar(`/api/notas/${l.id}/pdf`, nome);
   }
   protected xml(l: Linha): void {
-    this.downloads.baixar(`/api/notas/${l.id}/xml`, `nfse-${l.numeroNfse}.xml`);
+    void this.downloads.baixar(`/api/notas/${l.id}/xml`, `NFS-e ${l.numeroNfse}.xml`);
+  }
+  /** ZIP com o PDF (DANFSe) e o XML de todas as notas emitidas neste mês de emissão. */
+  protected async baixarEmitidas(): Promise<void> {
+    if (this.baixandoZip()) return;
+    this.baixandoZip.set(true);
+    this.snack.open(`Gerando o ZIP com ${this.emitidas()} ${this.emitidas() === 1 ? 'nota emitida' : 'notas emitidas'}…`);
+    const mes = String(this.m()).padStart(2, '0');
+    const ok = await this.downloads.baixar(`/api/competencias/${this.a()}/${this.m()}/emitidas.zip`, `NFS-e emitidas ${this.a()}-${mes}.zip`);
+    if (ok) this.snack.dismiss();
+    this.baixandoZip.set(false);
   }
 
   protected detalhes(l: Linha, editar = false): void {

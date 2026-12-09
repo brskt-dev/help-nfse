@@ -34,6 +34,7 @@ public class AutenticacaoTests(PostgresServidor servidor) : IAsyncLifetime
     [InlineData("/api/notas/1")]
     [InlineData("/api/notas/1/pdf")]
     [InlineData("/api/notas/1/xml")]
+    [InlineData("/api/competencias/2026/11/emitidas.zip")]
     public async Task Endpoints_de_dados_e_documentos_exigem_autenticacao(string url)
     {
         var client = _app.CreateClient();

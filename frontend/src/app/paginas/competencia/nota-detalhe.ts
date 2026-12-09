@@ -280,10 +280,12 @@ export class NotaDetalheDialog implements OnInit {
 
   protected pdf(): void {
     const n = this.nota();
-    if (n) this.downloads.baixar(`/api/notas/${n.id}/pdf`, `SIMULACAO-sem-validade-fiscal-${n.numeroNfse}.pdf`);
+    if (!n) return;
+    const nome = n.emissaoSimulada ? `SIMULACAO-sem-validade-fiscal-${n.numeroNfse}.pdf` : `NFS-e ${n.numeroNfse}.pdf`;
+    void this.downloads.baixar(`/api/notas/${n.id}/pdf`, nome);
   }
   protected xml(): void {
     const n = this.nota();
-    if (n) this.downloads.baixar(`/api/notas/${n.id}/xml`, `nfse-${n.chaveAcesso}.xml`);
+    if (n) void this.downloads.baixar(`/api/notas/${n.id}/xml`, `NFS-e ${n.numeroNfse}.xml`);
   }
 }

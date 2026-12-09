@@ -153,9 +153,11 @@ usuário autenticado em todas as rotas da API, inclusive nos downloads.
 - **Simulação:** PDF simples gerado sob demanda a partir dos dados congelados da nota, com marca d'água e
   rodapé "SIMULAÇÃO — SEM VALIDADE FISCAL". Não é um DANFSe. Notas simuladas **não têm XML**: o endpoint de
   XML responde que não há XML fiscal.
-- **Integração futura:** o XML autorizado será guardado em `notas.xml_autorizado`, junto com os dados
-  congelados, e servido pelo endpoint autenticado. O DANFSe será gerado conforme o leiaute oficial, ou obtido
-  de um serviço oficial se houver suporte confirmado (ver pendências).
+- **NFS-e Nacional:** o XML autorizado fica em `notas.xml_autorizado`, junto com os dados congelados, e é
+  servido pelo endpoint autenticado. O PDF é o DANFSe v2.0 (NT 008), gerado sob demanda a partir desse XML,
+  porque a API oficial de DANFSe está suspensa (ver [integracao-nfse-nacional.md](integracao-nfse-nacional.md)).
+- **Lote do mês:** `GET /api/competencias/{ano}/{mes}/emitidas.zip` reúne o PDF e o XML de todas as notas
+  emitidas no mês de emissão. O ZIP é montado em memória a cada pedido; nada fica gravado em disco.
 
 ## Provedor real: NFS-e Nacional em homologação
 

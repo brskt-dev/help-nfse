@@ -17,6 +17,7 @@
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.15" />
     <!-- PDF -->
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
+    <PackageVersion Include="QRCoder" Version="1.9.0" />
     <!-- Testes -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit.v3" Version="3.2.2" />
