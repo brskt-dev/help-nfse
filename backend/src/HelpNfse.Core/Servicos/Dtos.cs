@@ -244,3 +244,8 @@ public sealed record SistemaDto(
     string Provedor, bool Simulacao, string Aviso, bool CertificadoConfigurado, List<StatusWorkerDto> Workers,
     int TrabalhosPendentes, string Versao);
 public sealed record AmbienteDto(bool Simulacao, string Aviso);
+
+/// <summary>Quantidade de registros apagáveis pela limpeza dos dados de teste.</summary>
+public sealed record ResumoDadosDto(int Clientes, int Servicos, int Recorrencias, int Meses, int Notas, int Envios);
+
+public sealed record ApagarDadosDto(string? Confirmacao);

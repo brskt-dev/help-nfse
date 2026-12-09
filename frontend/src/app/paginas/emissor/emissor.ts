@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Api } from '../../core/api';
@@ -8,6 +9,7 @@ import { dataHoraBr, mensagemErro } from '../../core/formato';
 import { Emissor, Sistema } from '../../core/modelos';
 import { OPCOES_APURACAO, OPCOES_DATA_COMPETENCIA, OPCOES_REGIME_ESPECIAL, OPCOES_SIMPLES, OPCOES_TOTAIS_TRIBUTOS } from '../../core/rotulos';
 import { CamposEndereco, formEndereco, limpar } from '../../compartilhado/formularios';
+import { ApagarDadosDialog } from './apagar-dados';
 
 @Component({
   selector: 'app-emissor',
@@ -188,9 +190,48 @@ import { CamposEndereco, formEndereco, limpar } from '../../compartilhado/formul
           <button mat-flat-button type="submit" [disabled]="salvando()">Salvar</button>
         </div>
       </form>
+
+      <section class="cartao limpeza" aria-labelledby="titulo-limpeza">
+        <div class="secoes">
+          <div class="secao-form">
+            <div class="sobre">
+              <h2 id="titulo-limpeza"><mat-icon>delete_sweep</mat-icon> Apagar dados de teste</h2>
+              <p>Para recomeçar do zero depois dos testes.</p>
+            </div>
+            <div class="corpo acao-limpeza">
+              <p>
+                Apaga clientes, serviços, recorrências, meses e notas, com o histórico de envio. O emissor, a numeração
+                da DPS e os usuários continuam como estão.
+              </p>
+              <button mat-stroked-button type="button" class="perigo" (click)="apagarDados()">
+                <mat-icon>delete_forever</mat-icon> Apagar dados…
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   `,
   styles: `
+    .limpeza {
+      margin-top: 24px;
+      padding: 8px 24px;
+    }
+    .acao-limpeza {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      p {
+        margin: 0;
+        color: var(--texto-2);
+        font-size: 13px;
+      }
+    }
+    .perigo {
+      --mat-button-outlined-label-text-color: var(--erro);
+      --mat-button-outlined-outline-color: var(--erro);
+    }
     .formulario {
       padding: 8px 24px 20px;
       display: flex;
@@ -240,6 +281,7 @@ export class EmissorPagina implements OnInit {
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly snack = inject(MatSnackBar);
+  private readonly dialog = inject(MatDialog);
   protected readonly emissor = signal<Emissor | null>(null);
   protected readonly sistema = signal<Sistema | null>(null);
   protected readonly erros = signal<string[]>([]);
@@ -296,5 +338,14 @@ export class EmissorPagina implements OnInit {
         this.salvando.set(false);
       },
     });
+  }
+
+  protected apagarDados(): void {
+    this.dialog
+      .open(ApagarDadosDialog, { width: '520px', autoFocus: 'dialog' })
+      .afterClosed()
+      .subscribe((r) => {
+        if (r) this.snack.open(`Dados de teste apagados: ${r.notas} ${r.notas === 1 ? 'nota' : 'notas'}. O emissor foi mantido.`);
+      });
   }
 }
