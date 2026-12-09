@@ -51,6 +51,9 @@ Antes de marcar como pronta, abra a linha → *Cenário de simulação*:
 - **Lista desatualizada:** abra a confirmação, altere uma nota pronta em outra aba e confirme: a emissão é
   recusada e a prévia é recarregada.
 - **Sem sessão:** em uma janela anônima, acesse `/api/notas/1/pdf`: resposta 401.
+- **Apagar dados de teste:** em **Emissor → Apagar dados…**, o botão só habilita com `APAGAR` digitado
+  exatamente assim. Depois da limpeza, o emissor e o "Próximo número" da DPS continuam iguais, e as telas de
+  clientes, serviços, recorrências e notas ficam vazias. Com notas em *Processando*, a limpeza é recusada.
 - **Worker parado:** `docker compose stop worker` → o indicador no rodapé da barra lateral mostra "Processamento sem sinal". As notas
   ficam em *Processando* e são processadas quando o worker volta (`docker compose start worker`).
 

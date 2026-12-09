@@ -22,6 +22,7 @@ import {
   CenarioSimulacao,
   PreviaDps,
   ReferenciaServico,
+  ResumoDados,
   Sistema,
 } from './modelos';
 
@@ -89,6 +90,14 @@ export class Api {
   }
   salvarEmissor(dto: Omit<Emissor, 'configurado' | 'pendenciasConfirmacao' | 'atualizadoEm'>): Observable<Emissor> {
     return this.http.put<Emissor>('/api/emissor', dto);
+  }
+
+  // Limpeza dos dados de teste (mantém o emissor)
+  resumoDados(): Observable<ResumoDados> {
+    return this.http.get<ResumoDados>('/api/manutencao/dados');
+  }
+  apagarDados(confirmacao: string): Observable<ResumoDados> {
+    return this.http.post<ResumoDados>('/api/manutencao/apagar-dados', { confirmacao });
   }
 
   // Clientes

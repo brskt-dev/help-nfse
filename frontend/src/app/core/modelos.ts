@@ -447,6 +447,16 @@ export interface Sistema {
   versao: string;
 }
 
+/** Quantidade de registros que a limpeza dos dados de teste apaga. */
+export interface ResumoDados {
+  clientes: number;
+  servicos: number;
+  recorrencias: number;
+  meses: number;
+  notas: number;
+  envios: number;
+}
+
 export function temCampo(campos: CamposVariaveisTexto | null | undefined, campo: string): boolean {
   return !!campos && campos.split(',').map((c) => c.trim()).includes(campo);
 }

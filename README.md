@@ -128,6 +128,11 @@ reconciliação de resultados incertos continuam automáticas, porque não reenv
 
 Roteiro completo: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md).
 
+**Recomeçar do zero:** em **Emissor → Apagar dados de teste**, digite `APAGAR` para apagar clientes, serviços,
+recorrências, meses, notas e o histórico de envio. O emissor, a numeração da DPS (nenhum número volta a ser
+usado) e os usuários são mantidos. A limpeza é recusada enquanto há emissões ou consultas na fila e se houver
+qualquer envio a um ambiente com validade fiscal.
+
 ## Configuração
 
 | Variável | Uso |

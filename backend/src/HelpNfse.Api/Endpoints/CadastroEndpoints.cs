@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using HelpNfse.Core.Configuracao;
 using HelpNfse.Core.Dados;
 using HelpNfse.Core.Dominio;
@@ -39,6 +40,15 @@ public static class CadastroEndpoints
         var g = api.MapGroup("/emissor");
         g.MapGet("", (EmissorServico s, CancellationToken ct) => s.ObterAsync(ct));
         g.MapPut("", (SalvarEmissorDto dto, EmissorServico s, CancellationToken ct) => s.SalvarAsync(dto, ct));
+    }
+
+    /// <summary>Limpeza dos dados de teste. Mantém o emissor e os usuários.</summary>
+    public static void MapManutencaoEndpoints(this RouteGroupBuilder api)
+    {
+        var g = api.MapGroup("/manutencao");
+        g.MapGet("/dados", (ManutencaoServico s, CancellationToken ct) => s.ResumoAsync(ct));
+        g.MapPost("/apagar-dados", (ApagarDadosDto dto, ManutencaoServico s, ClaimsPrincipal user, CancellationToken ct) =>
+            s.ApagarDadosAsync(dto, user.Identity?.Name, ct));
     }
 
     public static void MapClienteServicoEndpoints(this RouteGroupBuilder api)
