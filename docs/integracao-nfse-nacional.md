@@ -1,6 +1,6 @@
 # Integração com a NFS-e Nacional (Produção Restrita)
 
-Situação em 03/12/2026. Tudo abaixo vem da documentação oficial em
+Situação em 09/12/2026. Tudo abaixo vem da documentação oficial em
 <https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica>. O que não foi encontrado em fonte oficial
 está marcado como **a confirmar** e só será implementado depois de visto no Swagger oficial ou em teste real.
 
@@ -43,6 +43,30 @@ está marcado como **a confirmar** e só será implementado depois de visto no S
 - **Assinatura:** XMLDSig *enveloped* sobre `infDPS` (Reference `#Id`), transforms enveloped + C14N, `KeyInfo` só com `X509Certificate`. Fonte: MI 6.1.4.
 - **DANFSe:** a API oficial do ADN foi **suspensa em 03/08/2026**. O PDF deve ser gerado localmente pelo leiaute da NT 008 v1.02, com QR Code para a consulta pública e, em homologação, "NFS-e SEM VALIDADE JURÍDICA".
 
+## Visto em teste real (09/12/2026)
+
+Resultado do `tools/diagnostico-nfse.ps1` com o certificado A1 do usuário, em Produção Restrita, só com leituras:
+
+- **mTLS funciona:** o certificado foi aceito (nenhum erro E1200 a E1209). Sem certificado, o servidor responde
+  403 já na documentação.
+- **As duas bases respondem** igual: `https://sefin.producaorestrita.nfse.gov.br/SefinNacional` (usada pela própria
+  página de documentação) e `.../API/SefinNacional`.
+- **Especificação da Sefin:** a página oficial de documentação carrega o OpenAPI de
+  `https://sefin.producaorestrita.nfse.gov.br/SefinNacional/swagger/docs/v1` (exige mTLS). A primeira versão do
+  script não reconheceu esse endereço; a segunda o baixa direto.
+- **Formato de erro** (HTTP 400, `application/json`):
+  ```json
+  { "tipoAmbiente": 2, "dataHoraProcessamento": "2026-12-09T09:47:29-03:00",
+    "erro": { "codigo": "E2400", "descricao": "Identificador mal formado. O ID da DPS deve conter 42 números." } }
+  ```
+- **E2400** em `GET /dps/{id}` com município `0000000` no Id (`DPS` + 42 dígitos). Falta saber se a recusa vem
+  do município inexistente ou se a rota espera o Id sem o prefixo `DPS`; a segunda versão do script testa as
+  duas formas com um município válido, em GET e HEAD.
+- **ADN Contribuintes** (`https://adn.producaorestrita.nfse.gov.br/contribuintes/swagger/v1/swagger.json`, OpenAPI
+  3.0.1): é a API de **distribuição**, não de emissão. Rotas: `GET /DFe/{NSU}`, `GET /DFe/PrimeiroNSU/{data}` e
+  `GET /NFSe/{ChaveAcesso}/Eventos`. Não entra no envio nem na reconciliação.
+- **Documentação do DANFSe no ADN:** 404, coerente com a suspensão da API.
+
 ## Implementado (sem envio)
 
 - `GeradorXmlDps`: XML 1.01 a partir dos dados congelados da nota.
@@ -56,8 +80,9 @@ está marcado como **a confirmar** e só será implementado depois de visto no S
 ## A confirmar antes de ligar o envio
 
 1. **Contrato JSON do `POST /nfse`:** nome do campo com a DPS, campos da resposta (chave, XML da NFS-e, alertas), estrutura de erros e códigos HTTP. Esses dados estão no Swagger da Sefin, que exige mTLS. O script `tools/diagnostico-nfse.ps1` baixa o Swagger com o certificado, na máquina do usuário.
-2. **Base das chamadas:** a inferida é `https://sefin.producaorestrita.nfse.gov.br/API/SefinNacional`.
-3. **Respostas de `GET /dps/{id}` e `HEAD /dps/{id}`** quando a DPS existe ou não; se a E0014 devolve a chave.
+2. **Base das chamadas:** as duas respondem (ver acima); a definitiva sai do campo de servidores do Swagger.
+3. **Respostas de `GET /dps/{id}` e `HEAD /dps/{id}`:** formato do Id na rota (com ou sem `DPS`), resposta
+   quando a DPS existe ou não, e se a E0014 devolve a chave. O formato de erro já foi visto.
 4. **Algoritmo de assinatura aceito no 1.01:** SHA-1, que é o documentado, ou SHA-256.
 5. **IBS/CBS para Simples Nacional em competências a partir de 01/10/2026.** A FAQ diz que é obrigatório só a partir de 2027; a E0855 não faz exceção.
 6. **Totais de tributos:** valor do `pTotTribSN`, a confirmar com o contador.
