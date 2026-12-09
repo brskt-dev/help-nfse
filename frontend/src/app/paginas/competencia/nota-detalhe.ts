@@ -2,13 +2,11 @@ import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angula
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Api } from '../../core/api';
 import {
   brl,
@@ -27,6 +25,8 @@ import { CENARIOS, OPCOES_TRIBUTACAO, ROTULO_RESULTADO, ROTULO_STATUS_TRABALHO }
 import { CamposServico, CamposTomador, formServico, formTomador, limpar } from '../../compartilhado/formularios';
 import { Downloads } from '../../compartilhado/download';
 import { SituacaoBadge } from '../../compartilhado/situacao';
+import { TextoVariavel } from '../../compartilhado/texto-variavel';
+import { MesAno } from '../../core/variaveis';
 
 @Component({
   selector: 'app-nota-detalhe',
@@ -34,12 +34,11 @@ import { SituacaoBadge } from '../../compartilhado/situacao';
     ReactiveFormsModule,
     MatDialogModule,
     MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     MatProgressBarModule,
-    MatSelectModule,
     MatTabsModule,
+    MatTooltipModule,
+    TextoVariavel,
     SituacaoBadge,
     CamposTomador,
     CamposServico,
@@ -77,6 +76,12 @@ export class NotaDetalheDialog implements OnInit {
     return n ? opcoesMesReferencia(n.ano, n.mes) : [];
   });
   protected readonly temCampo = temCampo;
+  protected readonly emissaoNota = computed<MesAno | null>(() => {
+    const n = this.nota();
+    return n ? { ano: n.ano, mes: n.mes } : null;
+  });
+  /** Mês do serviço escolhido no formulário (usado na prévia das variáveis). */
+  protected readonly referenciaForm = signal<MesAno | null>(null);
 
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -116,6 +121,19 @@ export class NotaDetalheDialog implements OnInit {
       tomador: formTomador(this.fb, n.tomador),
       servico: formServico(this.fb, n.servico),
     });
+    const ref = (iso: string | null | undefined): MesAno | null => {
+      if (!iso) return null;
+      const [ano, mes] = iso.split('-').map(Number);
+      return { ano, mes };
+    };
+    this.referenciaForm.set(ref(n.mesReferencia));
+    this.form.get('mesReferencia')!.valueChanges.subscribe((v: string) => this.referenciaForm.set(ref(v)));
+  }
+
+  protected usarAnterior(valor: number): void {
+    const c = this.form?.get('valor');
+    c?.setValue(valorParaTexto(valor));
+    c?.markAsDirty();
   }
 
   protected ehAvulsa(): boolean {

@@ -1,304 +1,364 @@
 @if (nota(); as n) {
-  <div class="cabecalho" mat-dialog-title>
-    <div>
-      <div class="titulo">{{ n.tomador.nome }}</div>
-      <div class="suave pequeno">
-        {{ n.identificacao }} · emissão {{ mesCurto(n.ano, n.mes) }} · serviço {{ mesAno(n.mesReferencia) }} ·
-        {{ n.origem === 'Avulsa' ? 'nota avulsa' : 'recorrência' }}
-      </div>
+  <header mat-dialog-title class="dlg-topo">
+    <div class="titulos">
+      <h2 class="titulo-nota">{{ n.tomador.nome }} <app-situacao [situacao]="n.situacao" /></h2>
+      <p>
+        {{ n.identificacao }} · Emissão {{ mesCurto(n.ano, n.mes) }} · Serviço de {{ mesAno(n.mesReferencia) }} ·
+        {{ n.origem === 'Avulsa' ? 'Nota avulsa' : 'Recorrência' }}
+      </p>
     </div>
-    <app-situacao [situacao]="n.situacao" />
-    <button mat-icon-button mat-dialog-close aria-label="Fechar"><mat-icon>close</mat-icon></button>
-  </div>
+    <button mat-icon-button mat-dialog-close class="fechar" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+  </header>
 
   <mat-dialog-content>
     @if (n.situacao === 'Processando' || n.situacao === 'ResultadoAConfirmar') {
-      <mat-progress-bar mode="indeterminate" />
+      <mat-progress-bar mode="indeterminate" class="progresso" />
     }
-    @if (n.mensagem && n.situacao !== 'Emitida') {
-      <div class="aviso" [class.erro]="n.situacao === 'Erro'" [class.alerta]="n.situacao === 'ResultadoAConfirmar'">
-        <mat-icon>{{ n.situacao === 'Erro' ? 'error' : 'info' }}</mat-icon>
-        <div>
-          {{ n.mensagem }}
-          @if (n.situacao === 'Erro') {
-            <div class="pequeno">Nenhum reenvio é automático. Para tentar de novo: corrija o que for preciso, marque como pronta e use "Emitir notas prontas".</div>
-          }
-          @if (n.situacao === 'ResultadoAConfirmar') {
-            <div class="pequeno">
-              Enquanto o resultado não for confirmado, a nota não pode ser editada nem reenviada.
-              <button mat-button (click)="consultar()">Consultar novamente</button>
-            </div>
-          }
-        </div>
-      </div>
-    }
-    @if (n.situacao === 'Ignorada') {
-      <div class="aviso"><mat-icon>block</mat-icon> Ignorada nesta competência. {{ n.motivoIgnorada }}</div>
-    }
-    @if (n.pendencias.length) {
-      <div class="aviso alerta">
-        <mat-icon>checklist</mat-icon>
-        <div>
-          <strong>Antes de marcar como pronta:</strong>
-          <ul>
-            @for (p of n.pendencias; track p) {
-              <li>{{ p }}</li>
+    <div class="avisos">
+      @if (n.mensagem && n.situacao !== 'Emitida') {
+        <div class="aviso" [class.erro]="n.situacao === 'Erro'" [class.alerta]="n.situacao === 'ResultadoAConfirmar'" [class.info]="n.situacao === 'Processando'">
+          <mat-icon>{{ n.situacao === 'Erro' ? 'error' : 'info' }}</mat-icon>
+          <div>
+            {{ n.mensagem }}
+            @if (n.situacao === 'Erro') {
+              <div class="pequeno">O reenvio é manual: corrija o necessário, marque como pronta e use "Emitir prontas".</div>
             }
-          </ul>
+            @if (n.situacao === 'ResultadoAConfirmar') {
+              <div class="pequeno">Enquanto o resultado não for confirmado, a nota não pode ser editada nem reenviada.</div>
+            }
+          </div>
+          @if (n.situacao === 'ResultadoAConfirmar') {
+            <button mat-stroked-button (click)="consultar()"><mat-icon>manage_search</mat-icon> Consultar</button>
+          }
         </div>
-      </div>
-    }
+      }
+      @if (n.situacao === 'Ignorada') {
+        <div class="aviso"><mat-icon>block</mat-icon> Ignorada neste mês. {{ n.motivoIgnorada }}</div>
+      }
+      @if (n.pendencias.length) {
+        <div class="aviso alerta">
+          <mat-icon>checklist</mat-icon>
+          <div>
+            <strong>Antes de marcar como pronta</strong>
+            <ul>
+              @for (p of n.pendencias; track p) {
+                <li>{{ p }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+    </div>
 
-    <mat-tab-group [selectedIndex]="aba()" (selectedIndexChange)="aba.set($event)" animationDuration="0ms">
+    <mat-tab-group [selectedIndex]="aba()" (selectedIndexChange)="aba.set($event)" animationDuration="0ms" mat-stretch-tabs="false" mat-align-tabs="start">
       <!-- ============ DADOS ============ -->
       <mat-tab label="Dados">
-        @if (form; as f) {
-          <form [formGroup]="f" (ngSubmit)="salvar()" class="edicao">
-            <h3>Campos deste mês</h3>
-            <div class="grade-form">
-              <mat-form-field>
-                <mat-label>Valor (R$)</mat-label>
-                <input matInput formControlName="valor" inputmode="decimal" placeholder="0,00" [attr.cdkFocusInitial]="data.editar ? '' : null" />
-                @if (n.valorAnterior; as va) {
-                  <mat-hint>Competência anterior ({{ mesCurto(va.ano, va.mes) }}): {{ brl(va.valor) }}</mat-hint>
+        <div class="aba">
+          @if (form; as f) {
+            <form [formGroup]="f" (ngSubmit)="salvar()" class="bloco">
+              <h3>Campos deste mês</h3>
+              <div class="grade">
+                <div class="campo c-4">
+                  <label for="nota-valor">Valor</label>
+                  <span class="com-prefixo">
+                    <span class="prefixo">R$</span>
+                    <input id="nota-valor" formControlName="valor" inputmode="decimal" placeholder="0,00" class="nums" />
+                  </span>
+                  @if (n.valorAnterior; as va) {
+                    <small>
+                      Mês anterior: {{ brl(va.valor) }}
+                      <button type="button" class="acao-rotulo" (click)="usarAnterior(va.valor)">usar</button>
+                    </small>
+                  }
+                </div>
+                <div class="campo c-4">
+                  <label for="nota-ref">Mês do serviço</label>
+                  <select id="nota-ref" formControlName="mesReferencia">
+                    @for (o of opcoesMes(); track o.valor) {
+                      <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="campo c-4">
+                  <label for="nota-cenario">Cenário de simulação</label>
+                  <select id="nota-cenario" formControlName="cenarioSimulacao">
+                    @for (c of cenarios; track c.valor) {
+                      <option [ngValue]="c.valor">{{ c.rotulo }}</option>
+                    }
+                  </select>
+                  <small>{{ descricaoCenario(f.get('cenarioSimulacao')!.value) }}</small>
+                </div>
+                @if (!ehAvulsa() && variavel('Descricao')) {
+                  <div class="c-12 variavel" [class.revisar]="pendenteRevisao('Descricao')">
+                    <app-texto-variavel
+                      [controle]="f.get('descricao')"
+                      rotulo="Descrição do serviço"
+                      [linhas]="3"
+                      [emissao]="emissaoNota()"
+                      [referencia]="referenciaForm()"
+                      [dica]="pendenteRevisao('Descricao') ? 'Revise o texto deste mês e salve.' : null"
+                    />
+                  </div>
                 }
-              </mat-form-field>
-              <mat-form-field>
-                <mat-label>Mês de referência do serviço</mat-label>
-                <mat-select formControlName="mesReferencia">
-                  @for (o of opcoesMes(); track o.valor) {
-                    <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
-                  }
-                </mat-select>
-                <mat-hint>A nota é emitida em {{ mesCurto(n.ano, n.mes) }}; o serviço pode ser de outro mês</mat-hint>
-              </mat-form-field>
-              <mat-form-field>
-                <mat-label>Cenário de simulação</mat-label>
-                <mat-select formControlName="cenarioSimulacao">
-                  @for (c of cenarios; track c.valor) {
-                    <mat-option [value]="c.valor">{{ c.rotulo }}</mat-option>
-                  }
-                </mat-select>
-                <mat-hint>{{ descricaoCenario(f.get('cenarioSimulacao')!.value) }}</mat-hint>
-              </mat-form-field>
-              @if (!ehAvulsa() && variavel('Descricao')) {
-                <mat-form-field class="largo">
-                  <mat-label>Descrição do serviço</mat-label>
-                  <textarea matInput formControlName="descricao" rows="3"></textarea>
-                  @if (pendenteRevisao('Descricao')) {
-                    <mat-hint class="revisar">Campo variável: revise nesta competência e salve.</mat-hint>
-                  }
-                </mat-form-field>
-              }
-              @if (!ehAvulsa() && variavel('InformacoesComplementares')) {
-                <mat-form-field class="largo">
-                  <mat-label>Informações complementares</mat-label>
-                  <textarea matInput formControlName="informacoesComplementares" rows="2"></textarea>
-                  @if (pendenteRevisao('InformacoesComplementares')) {
-                    <mat-hint class="revisar">Campo variável: revise nesta competência e salve.</mat-hint>
-                  }
-                </mat-form-field>
-              }
-            </div>
-            @if (ehAvulsa()) {
-              <div class="grade-form">
-                <mat-form-field class="largo">
-                  <mat-label>Identificação interna</mat-label>
-                  <input matInput formControlName="identificacao" />
-                </mat-form-field>
+                @if (!ehAvulsa() && variavel('InformacoesComplementares')) {
+                  <div class="c-12 variavel" [class.revisar]="pendenteRevisao('InformacoesComplementares')">
+                    <app-texto-variavel
+                      [controle]="f.get('informacoesComplementares')"
+                      rotulo="Informações complementares"
+                      [linhas]="2"
+                      [emissao]="emissaoNota()"
+                      [referencia]="referenciaForm()"
+                      [mostrarDica]="pendenteRevisao('InformacoesComplementares')"
+                      dica="Revise o texto deste mês e salve."
+                    />
+                  </div>
+                }
               </div>
-              <fieldset class="secao"><legend>Tomador</legend><app-campos-tomador [grupo]="$any(f.get('tomador'))" /></fieldset>
-              <fieldset class="secao"><legend>Serviço</legend><app-campos-servico [grupo]="$any(f.get('servico'))" /></fieldset>
-            }
-            <div class="botoes">
-              @if (!ehAvulsa()) {
-                <button mat-button type="button" (click)="atualizarDoCadastro()">
-                  <mat-icon>sync</mat-icon> Atualizar dados a partir do cadastro
-                </button>
-              }
-              <span class="espaco"></span>
-              <button mat-flat-button type="submit" [disabled]="salvando()">Salvar</button>
-            </div>
-            @if (n.situacao === 'Pronta' || n.situacao === 'Erro') {
-              <p class="pequeno suave">Ao salvar, a linha volta para Pendente e precisa ser marcada como pronta novamente.</p>
-            }
-          </form>
-        }
-        @for (e of erros(); track e) {
-          <div class="erro-texto pequeno">{{ e }}</div>
-        }
 
-        <h3>Dados usados neste mês</h3>
-        <p class="pequeno suave">Cópia feita na abertura do mês; alterações no cadastro não afetam esta linha.</p>
-        <dl class="dados">
-          <dt>Mês de emissão / do serviço</dt>
-          <dd>{{ mesCurto(n.ano, n.mes) }} / {{ mesAno(n.mesReferencia) }}</dd>
-          <dt>Tomador</dt>
-          <dd>{{ n.tomador.nome }} — {{ doc(n.tomador.documento) }}</dd>
-          <dt>E-mail</dt>
-          <dd>{{ n.tomador.email || '—' }}</dd>
-          <dt>Endereço do tomador</dt>
-          <dd>{{ endereco(n.tomador.endereco) }}</dd>
-          <dt>Descrição</dt>
-          <dd class="pre">{{ n.servico.descricao }}</dd>
-          <dt>Cód. tributação nacional</dt>
-          <dd>{{ n.servico.codigoTributacaoNacional || '—' }}</dd>
-          <dt>Cód. tributação municipal</dt>
-          <dd>{{ n.servico.codigoTributacaoMunicipal || '—' }}</dd>
-          <dt>Código NBS</dt>
-          <dd>{{ n.servico.codigoNbs || '—' }}</dd>
-          <dt>Município de prestação</dt>
-          <dd>{{ n.servico.codigoMunicipioPrestacao || '—' }}</dd>
-          <dt>Tributação do ISSQN</dt>
-          <dd>{{ rotuloTributacao(n.servico.tributacaoIssqn) }}</dd>
-          <dt>Alíquota ISS / retido</dt>
-          <dd>{{ n.servico.aliquotaIss != null ? n.servico.aliquotaIss + '%' : '—' }} / {{ n.servico.issRetido ? 'retido' : 'não retido' }}</dd>
-          <dt>IBS/CBS (CST / cClassTrib / ind. operação)</dt>
-          <dd>{{ n.servico.cstIbsCbs || '—' }} / {{ n.servico.classificacaoTributariaIbsCbs || '—' }} / {{ n.servico.indicadorOperacaoIbsCbs || '—' }}</dd>
-          <dt>Informações complementares</dt>
-          <dd class="pre">{{ n.servico.informacoesComplementares || '—' }}</dd>
-          <dt>Valor</dt>
-          <dd><strong>{{ brl(n.valor) }}</strong></dd>
-        </dl>
+              @if (ehAvulsa()) {
+                <div class="grade avulsa-id">
+                  <div class="campo">
+                    <label for="nota-ident">Identificação interna</label>
+                    <input id="nota-ident" formControlName="identificacao" />
+                  </div>
+                </div>
+                <h3 class="sub">Tomador</h3>
+                <app-campos-tomador [grupo]="$any(f.get('tomador'))" />
+                <h3 class="sub">Serviço</h3>
+                <app-campos-servico [grupo]="$any(f.get('servico'))" [emissao]="emissaoNota()" [referencia]="referenciaForm()" />
+              }
+
+              @if (erros().length) {
+                <div class="erros-form" role="alert">
+                  <mat-icon class="i-18">error</mat-icon>
+                  <ul>
+                    @for (e of erros(); track e) {
+                      <li>{{ e }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+              <div class="acoes-form">
+                @if (!ehAvulsa()) {
+                  <button mat-button type="button" (click)="atualizarDoCadastro()" matTooltip="Recopia tomador, texto e códigos do cadastro atual">
+                    <mat-icon>sync</mat-icon> Atualizar do cadastro
+                  </button>
+                }
+                <span class="espaco"></span>
+                @if (n.situacao === 'Pronta' || n.situacao === 'Erro') {
+                  <span class="pequeno suave">Ao salvar, a nota volta para Pendente.</span>
+                }
+                <button mat-flat-button type="submit" [disabled]="salvando()">Salvar</button>
+              </div>
+            </form>
+          } @else if (erros().length) {
+            <div class="erros-form" role="alert">
+              <mat-icon class="i-18">error</mat-icon>
+              <ul>
+                @for (e of erros(); track e) {
+                  <li>{{ e }}</li>
+                }
+              </ul>
+            </div>
+          }
+
+          <section class="bloco">
+            <h3>Dados usados neste mês</h3>
+            <p class="explica">Copiados na abertura do mês; mudanças no cadastro não alteram esta nota.</p>
+            <dl class="definicoes">
+              <dt>Valor</dt>
+              <dd><strong class="nums">{{ brl(n.valor) }}</strong></dd>
+              <dt>Tomador</dt>
+              <dd>{{ n.tomador.nome }} · <span class="nums">{{ doc(n.tomador.documento) }}</span></dd>
+              <dt>E-mail</dt>
+              <dd>{{ n.tomador.email || '—' }}</dd>
+              <dt>Endereço</dt>
+              <dd>{{ endereco(n.tomador.endereco) }}</dd>
+              <dt>Descrição</dt>
+              <dd class="pre">{{ n.servico.descricao }}</dd>
+              <dt>Informações complementares</dt>
+              <dd class="pre">{{ n.servico.informacoesComplementares || '—' }}</dd>
+              <dt>Código nacional / NBS</dt>
+              <dd class="nums">{{ n.servico.codigoTributacaoNacional || '—' }} / {{ n.servico.codigoNbs || '—' }}</dd>
+              <dt>Código municipal</dt>
+              <dd>{{ n.servico.codigoTributacaoMunicipal || '—' }}</dd>
+              <dt>Município da prestação</dt>
+              <dd class="nums">{{ n.servico.codigoMunicipioPrestacao || '—' }}</dd>
+              <dt>Tributação do ISSQN</dt>
+              <dd>{{ rotuloTributacao(n.servico.tributacaoIssqn) }}</dd>
+              <dt>Alíquota do ISS</dt>
+              <dd>{{ n.servico.aliquotaIss != null ? n.servico.aliquotaIss + '%' : '—' }} · {{ n.servico.issRetido ? 'retido' : 'não retido' }}</dd>
+              <dt>IBS/CBS</dt>
+              <dd class="nums">
+                CST {{ n.servico.cstIbsCbs || '—' }} · cClassTrib {{ n.servico.classificacaoTributariaIbsCbs || '—' }} · indicador
+                {{ n.servico.indicadorOperacaoIbsCbs || '—' }}
+              </dd>
+            </dl>
+          </section>
+        </div>
       </mat-tab>
 
       <!-- ============ TENTATIVAS ============ -->
       <mat-tab [label]="'Tentativas (' + n.tentativas.length + ')'">
-        @if (n.trabalho; as t) {
-          <div class="trabalho">
-            <strong>Fila de processamento:</strong> {{ rotuloStatus[t.status] }}
-            @if (t.status === 'Pendente') {
-              · próxima execução {{ dataHora(t.proximaExecucaoEm) }}
-            }
-            · {{ t.execucoes }} execução(ões) · {{ t.falhasTemporarias }} falha(s) temporária(s)
-            @if (t.ultimaMensagem) {
-              <div class="pequeno suave">{{ t.ultimaMensagem }}</div>
-            }
-          </div>
-        }
-        @for (t of n.tentativas; track t.id) {
-          <div class="tentativa {{ classeResultado(t) }}">
-            <div class="linha-t">
-              <strong>#{{ t.sequencia }} {{ t.tipo }}</strong>
-              <span class="resultado">{{ rotuloResultado[t.resultado] }}</span>
-              <span class="espaco"></span>
-              <span class="pequeno suave">{{ dataHora(t.iniciadaEm) }}</span>
-            </div>
-            @if (t.detalhe) {
-              <div class="pequeno">{{ t.detalhe }}</div>
-            }
-            @for (m of t.mensagens; track $index) {
-              <div class="mensagem"><code>{{ m.codigo }}</code> {{ m.descricao }}
-                @if (m.complemento) {
-                  <div class="pequeno suave">{{ m.complemento }}</div>
+        <div class="aba">
+          @if (n.trabalho; as t) {
+            <div class="aviso info">
+              <mat-icon>pending_actions</mat-icon>
+              <div>
+                <strong>Fila:</strong> {{ rotuloStatus[t.status] }}
+                @if (t.status === 'Pendente') {
+                  · próxima execução {{ dataHora(t.proximaExecucaoEm) }}
+                }
+                · {{ t.execucoes }} execução(ões) · {{ t.falhasTemporarias }} falha(s) temporária(s)
+                @if (t.ultimaMensagem) {
+                  <div class="pequeno suave">{{ t.ultimaMensagem }}</div>
                 }
               </div>
-            }
-            <div class="pequeno suave">
-              Provedor {{ t.provedor }} · worker {{ t.workerId || '—' }}
-              @if (t.numeroNfse) {
-                · NFS-e {{ t.numeroNfse }}
-              }
             </div>
-            @if (t.possuiDadosEnviados) {
-              <button mat-button class="pequeno" (click)="verDados(t)">
-                <mat-icon>data_object</mat-icon> {{ dadosEnviados()[t.id] ? 'Ocultar' : 'Ver' }} dados enviados
-              </button>
-              @if (dadosEnviados()[t.id]) {
-                <pre class="json">{{ dadosEnviados()[t.id] }}</pre>
-              }
+          }
+          <ol class="linha-tempo">
+            @for (t of n.tentativas; track t.id) {
+              <li class="tentativa {{ classeResultado(t) }}">
+                <span class="marcador"></span>
+                <div class="conteudo-t">
+                  <div class="topo-t">
+                    <strong>{{ t.tipo }} #{{ t.sequencia }}</strong>
+                    <span class="resultado">{{ rotuloResultado[t.resultado] }}</span>
+                    <span class="espaco"></span>
+                    <span class="pequeno fraco nums">{{ dataHora(t.iniciadaEm) }}</span>
+                  </div>
+                  @if (t.detalhe) {
+                    <div class="pequeno">{{ t.detalhe }}</div>
+                  }
+                  @for (m of t.mensagens; track $index) {
+                    <div class="mensagem">
+                      <code>{{ m.codigo }}</code> {{ m.descricao }}
+                      @if (m.complemento) {
+                        <div class="pequeno suave">{{ m.complemento }}</div>
+                      }
+                    </div>
+                  }
+                  <div class="pequeno fraco">
+                    Provedor {{ t.provedor }} · worker {{ t.workerId || '—' }}
+                    @if (t.numeroNfse) {
+                      · NFS-e {{ t.numeroNfse }}
+                    }
+                  </div>
+                  @if (t.possuiDadosEnviados) {
+                    <button mat-button class="ver-dados" (click)="verDados(t)">
+                      <mat-icon>data_object</mat-icon> {{ dadosEnviados()[t.id] ? 'Ocultar' : 'Ver' }} dados enviados
+                    </button>
+                    @if (dadosEnviados()[t.id]) {
+                      <pre class="json">{{ dadosEnviados()[t.id] }}</pre>
+                    }
+                  }
+                </div>
+              </li>
+            } @empty {
+              <li class="vazio-t">Nenhuma tentativa de emissão ainda.</li>
             }
-          </div>
-        } @empty {
-          <p class="suave">Nenhuma tentativa de emissão ainda.</p>
-        }
+          </ol>
+        </div>
       </mat-tab>
 
       <!-- ============ DOCUMENTO ============ -->
       <mat-tab label="Documento">
-        @if (n.situacao === 'Emitida') {
-          @if (n.emissaoSimulada) {
-            <div class="aviso erro"><mat-icon>science</mat-icon> Emissão SIMULADA — sem validade fiscal.</div>
-          }
-          <dl class="dados">
-            <dt>Número {{ n.emissaoSimulada ? '(simulado)' : 'da NFS-e' }}</dt>
-            <dd>{{ n.numeroNfse }}</dd>
-            <dt>Chave {{ n.emissaoSimulada ? '(simulada)' : 'de acesso' }}</dt>
-            <dd class="quebra">{{ n.chaveAcesso }}</dd>
-            <dt>Emitida em</dt>
-            <dd>{{ dataHora(n.emitidaEm) }}</dd>
-          </dl>
-          <div class="botoes">
-            <button mat-flat-button (click)="pdf()"><mat-icon>picture_as_pdf</mat-icon> Baixar PDF {{ n.emissaoSimulada ? '(simulação)' : '' }}</button>
-            @if (n.xmlDisponivel) {
-              <button mat-stroked-button (click)="xml()"><mat-icon>code</mat-icon> Baixar XML autorizado</button>
+        <div class="aba">
+          <section class="bloco">
+            <h3>Nota fiscal</h3>
+            @if (n.situacao === 'Emitida') {
+              @if (n.emissaoSimulada) {
+                <div class="aviso erro"><mat-icon>science</mat-icon> Emissão simulada, sem validade fiscal.</div>
+              }
+              <dl class="definicoes">
+                <dt>Número {{ n.emissaoSimulada ? '(simulado)' : '' }}</dt>
+                <dd class="nums">{{ n.numeroNfse }}</dd>
+                <dt>Chave {{ n.emissaoSimulada ? '(simulada)' : 'de acesso' }}</dt>
+                <dd class="mono">{{ n.chaveAcesso }}</dd>
+                <dt>Emitida em</dt>
+                <dd class="nums">{{ dataHora(n.emitidaEm) }}</dd>
+              </dl>
+              <div class="acoes-form">
+                <button mat-flat-button (click)="pdf()"><mat-icon>picture_as_pdf</mat-icon> Baixar PDF{{ n.emissaoSimulada ? ' (simulação)' : '' }}</button>
+                @if (n.xmlDisponivel) {
+                  <button mat-stroked-button (click)="xml()"><mat-icon>code</mat-icon> Baixar XML autorizado</button>
+                } @else {
+                  <span class="pequeno suave">Notas simuladas não têm XML autorizado.</span>
+                }
+              </div>
             } @else {
-              <span class="pequeno suave">XML fiscal não disponível: notas simuladas não possuem XML autorizado.</span>
+              <p class="explica">PDF e XML ficam disponíveis depois da emissão.</p>
             }
-          </div>
-        } @else {
-          <p class="suave">Documentos ficam disponíveis após a emissão.</p>
-        }
-        <h3>Leiaute nacional (homologação)</h3>
-        <p class="pequeno suave">
-          Gera o XML da DPS como seria enviado à NFS-e Nacional e confere com as regras oficiais e com o XSD da Produção
-          Restrita. Não assina e não envia nada.
-        </p>
-        <button mat-stroked-button (click)="validarLeiauteNacional()" [disabled]="gerandoPrevia()">
-          <mat-icon>fact_check</mat-icon> Validar no leiaute nacional
-        </button>
-        @if (previa(); as p) {
-          @if (p.errosRegras.length === 0 && p.errosEsquema.length === 0) {
-            <div class="aviso"><mat-icon>check_circle</mat-icon> XML válido no XSD oficial e nas regras verificáveis localmente.</div>
+          </section>
+
+          @if (n.identificadorDps) {
+            <section class="bloco">
+              <h3>DPS</h3>
+              <dl class="definicoes">
+                <dt>Identificador</dt>
+                <dd class="mono">{{ n.identificadorDps }}</dd>
+                <dt>Série / número</dt>
+                <dd class="nums">{{ n.serieDps }} / {{ n.numeroDps }}</dd>
+                <dt>Data de competência</dt>
+                <dd class="nums">{{ data_(n.dataCompetencia) }}</dd>
+                @if (n.dps; as d) {
+                  <dt>Prestador</dt>
+                  <dd>{{ d.prestador.razaoSocial }} · <span class="nums">{{ doc(d.prestador.cnpj) }}</span></dd>
+                  <dt>Confirmada em</dt>
+                  <dd class="nums">{{ dataHora(d.confirmadaEm) }}</dd>
+                }
+              </dl>
+            </section>
           }
-          @if (p.errosRegras.length) {
-            <div class="aviso erro">
-              <mat-icon>rule</mat-icon>
-              <div>
-                <strong>Regras do leiaute:</strong>
-                <ul>
-                  @for (e of p.errosRegras; track e) {
-                    <li>{{ e }}</li>
-                  }
-                </ul>
-              </div>
+
+          <section class="bloco">
+            <h3>Leiaute nacional</h3>
+            <p class="explica">
+              Gera o XML da DPS como seria enviado à NFS-e Nacional e confere com o XSD oficial e as regras verificáveis localmente. Não
+              assina nem envia nada.
+            </p>
+            <div>
+              <button mat-stroked-button (click)="validarLeiauteNacional()" [disabled]="gerandoPrevia()">
+                <mat-icon>fact_check</mat-icon> Validar XML da DPS
+              </button>
             </div>
-          }
-          @if (p.errosEsquema.length) {
-            <div class="aviso erro">
-              <mat-icon>schema</mat-icon>
-              <div>
-                <strong>Esquema XSD:</strong>
-                <ul>
-                  @for (e of p.errosEsquema; track e) {
-                    <li>{{ e }}</li>
-                  }
-                </ul>
-              </div>
-            </div>
-          }
-          <p class="pequeno suave">{{ p.observacao }} Identificador: {{ p.identificadorDps }}</p>
-          @if (p.xml) {
-            <pre class="json">{{ p.xml }}</pre>
-          }
-        }
-        @if (n.identificadorDps) {
-          <h3>DPS</h3>
-          <dl class="dados">
-            <dt>Identificador</dt>
-            <dd class="quebra">{{ n.identificadorDps }}</dd>
-            <dt>Série / número</dt>
-            <dd>{{ n.serieDps }} / {{ n.numeroDps }}</dd>
-            <dt>Data de competência (DPS)</dt>
-            <dd>{{ data_(n.dataCompetencia) }}</dd>
-            @if (n.dps; as d) {
-              <dt>Prestador (congelado)</dt>
-              <dd>{{ d.prestador.razaoSocial }} — {{ doc(d.prestador.cnpj) }}</dd>
-              <dt>Confirmada em</dt>
-              <dd>{{ dataHora(d.confirmadaEm) }}</dd>
+            @if (previa(); as p) {
+              @if (p.errosRegras.length === 0 && p.errosEsquema.length === 0) {
+                <div class="aviso sucesso"><mat-icon>check_circle</mat-icon> XML válido no XSD oficial e nas regras verificáveis localmente.</div>
+              }
+              @if (p.errosRegras.length) {
+                <div class="aviso erro">
+                  <mat-icon>rule</mat-icon>
+                  <div>
+                    <strong>Regras do leiaute</strong>
+                    <ul>
+                      @for (e of p.errosRegras; track e) {
+                        <li>{{ e }}</li>
+                      }
+                    </ul>
+                  </div>
+                </div>
+              }
+              @if (p.errosEsquema.length) {
+                <div class="aviso erro">
+                  <mat-icon>schema</mat-icon>
+                  <div>
+                    <strong>Esquema XSD</strong>
+                    <ul>
+                      @for (e of p.errosEsquema; track e) {
+                        <li>{{ e }}</li>
+                      }
+                    </ul>
+                  </div>
+                </div>
+              }
+              <p class="explica">{{ p.observacao }} Identificador: <span class="mono">{{ p.identificadorDps }}</span></p>
+              @if (p.xml) {
+                <pre class="json">{{ p.xml }}</pre>
+              }
             }
-          </dl>
-        }
+          </section>
+        </div>
       </mat-tab>
     </mat-tab-group>
   </mat-dialog-content>

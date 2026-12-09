@@ -15,103 +15,140 @@ import { Lote, PreviaEmissao } from '../../core/modelos';
   selector: 'app-emitir',
   imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule],
   template: `
-    <h2 mat-dialog-title>Emitir notas prontas — emissão {{ data.rotulo }}</h2>
+    <header mat-dialog-title class="dlg-topo">
+      <div class="titulos">
+        <h2>Emitir notas prontas</h2>
+        <p>Mês de emissão {{ data.rotulo }}. Confira a lista antes de confirmar.</p>
+      </div>
+      <button mat-icon-button class="fechar" (click)="ref.close()" [disabled]="enviando()" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+    </header>
     <mat-dialog-content>
-      @if (!previa()) {
+      @if (!previa() && !erro().length) {
         <mat-progress-bar mode="indeterminate" />
       }
       @if (previa(); as p) {
         @if (p.simulacao) {
-          <div class="sim"><mat-icon>science</mat-icon> SIMULAÇÃO — SEM VALIDADE FISCAL. Nenhuma nota real será emitida.</div>
+          <div class="aviso erro"><mat-icon>science</mat-icon> Simulação, sem validade fiscal: nenhuma nota real será emitida.</div>
         }
         <div class="totais">
-          <div><span class="suave">Quantidade</span><strong>{{ p.quantidade }}</strong></div>
-          <div><span class="suave">Valor total</span><strong>{{ brl(p.valorTotal) }}</strong></div>
+          <div>
+            <span>Notas</span>
+            <strong class="nums">{{ p.quantidade }}</strong>
+          </div>
+          <div>
+            <span>Valor total</span>
+            <strong class="nums">{{ brl(p.valorTotal) }}</strong>
+          </div>
         </div>
         @if (p.bloqueios.length) {
-          <div class="bloqueio">
-            <strong>Não é possível emitir:</strong>
-            <ul>
-              @for (b of p.bloqueios; track b) {
-                <li>{{ b }}</li>
-              }
-            </ul>
+          <div class="aviso alerta">
+            <mat-icon>block</mat-icon>
+            <div>
+              <strong>Não é possível emitir</strong>
+              <ul>
+                @for (b of p.bloqueios; track b) {
+                  <li>{{ b }}</li>
+                }
+              </ul>
+            </div>
           </div>
         }
-        <div class="lista">
-          @for (i of p.itens; track i.id) {
-            <div class="item">
-              <span>{{ i.tomadorNome }} <span class="suave pequeno">{{ doc(i.tomadorDocumento) }}</span></span>
-              <strong>{{ brl(i.valor) }}</strong>
-            </div>
-          }
-        </div>
-        <p class="suave pequeno">
-          As notas serão processadas pelo worker no servidor, uma a uma. Você pode fechar o navegador.
-          Notas emitidas ficam bloqueadas para edição.
-        </p>
+        @if (p.itens.length) {
+          <ul class="lista">
+            @for (i of p.itens; track i.id) {
+              <li>
+                <span class="quem">
+                  {{ i.tomadorNome }}
+                  <span class="fraco nums">{{ doc(i.tomadorDocumento) }}</span>
+                </span>
+                <span class="nums">{{ brl(i.valor) }}</span>
+              </li>
+            }
+          </ul>
+        }
+        <p class="rodape">As notas são processadas no servidor, uma a uma; você pode fechar o navegador. Notas emitidas ficam bloqueadas para edição.</p>
       }
       @if (erro().length) {
-        <div class="erro-texto" role="alert">
-          @for (e of erro(); track e) {
-            <div>{{ e }}</div>
-          }
+        <div class="erros-form" role="alert">
+          <mat-icon class="i-18">error</mat-icon>
+          <ul>
+            @for (e of erro(); track e) {
+              <li>{{ e }}</li>
+            }
+          </ul>
         </div>
       }
     </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button (click)="ref.close()" [disabled]="enviando()">Cancelar</button>
+    <mat-dialog-actions>
+      <button mat-stroked-button (click)="ref.close()" [disabled]="enviando()">Cancelar</button>
       <button mat-flat-button (click)="confirmar()" [disabled]="!podeConfirmar()">
         <mat-icon>send</mat-icon>
-        Confirmar emissão de {{ previa()?.quantidade ?? 0 }} nota(s) · {{ brl(previa()?.valorTotal ?? 0) }}
+        Emitir {{ previa()?.quantidade ?? 0 }} {{ previa()?.quantidade === 1 ? 'nota' : 'notas' }}
       </button>
     </mat-dialog-actions>
   `,
   styles: `
-    .sim {
+    mat-dialog-content {
       display: flex;
-      align-items: center;
-      gap: 6px;
-      background: #fde8e7;
-      color: #a1251b;
-      font-weight: 600;
-      border-radius: 8px;
-      padding: 8px 10px;
-      margin-bottom: 12px;
+      flex-direction: column;
+      gap: 16px;
     }
     .totais {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
+      border: 1px solid var(--borda);
+      border-radius: var(--raio);
       div {
-        display: grid;
-        border: 1px solid var(--borda);
-        border-radius: 10px;
-        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 12px 16px;
+      }
+      div + div {
+        border-left: 1px solid var(--borda);
+      }
+      span {
+        font-size: 12px;
+        color: var(--texto-2);
       }
       strong {
-        font-size: 24px;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
       }
     }
     .lista {
+      list-style: none;
+      margin: 0;
+      padding: 0;
       max-height: 260px;
       overflow: auto;
       border: 1px solid var(--borda);
-      border-radius: 8px;
+      border-radius: var(--raio);
+      li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 14px;
+        font-size: 13px;
+      }
+      li + li {
+        border-top: 1px solid #eef0f3;
+      }
+      .quem {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .fraco {
+        font-size: 12px;
+      }
     }
-    .item {
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 6px 10px;
-      border-bottom: 1px solid #eceff3;
-    }
-    .bloqueio {
-      background: #fff4e0;
-      border-radius: 8px;
-      padding: 8px 12px;
-      margin-bottom: 12px;
+    .rodape {
+      margin: 0;
+      font-size: 12px;
+      color: var(--texto-2);
     }
   `,
 })

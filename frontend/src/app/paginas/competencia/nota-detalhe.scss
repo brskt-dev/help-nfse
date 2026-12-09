@@ -1,122 +1,147 @@
-.cabecalho {
+.titulo-nota {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.progresso {
+  margin: -20px -24px 16px;
+  width: calc(100% + 48px);
+}
+.avisos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  &:not(:empty) {
+    margin-bottom: 8px;
+  }
+  .aviso > div {
+    flex: 1;
+  }
+  .aviso > button {
+    align-self: center;
+  }
+}
+.aba {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 20px;
+  container-type: inline-size;
+}
+.bloco {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+  }
+  h3.sub {
+    margin-top: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--borda);
+  }
+  .explica {
+    margin: -6px 0 0;
+    font-size: 13px;
+    color: var(--texto-2);
+  }
+  & + .bloco {
+    padding-top: 24px;
+    border-top: 1px solid var(--borda);
+  }
+}
+.variavel.revisar {
+  padding: 12px;
+  margin: 0 -12px;
+  border-radius: var(--raio);
+  background: #fffcf0;
+  border: 1px solid #fedf89;
+}
+.acoes-form {
   display: flex;
   align-items: center;
   gap: 12px;
-  .titulo {
-    font-size: 18px;
-    font-weight: 600;
-  }
-  > div:first-child {
-    flex: 1;
-  }
-}
-.aviso {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  background: #eef1f5;
-  border-radius: 8px;
-  padding: 8px 12px;
-  margin: 8px 0;
-  ul {
-    margin: 4px 0 0;
-    padding-left: 18px;
-  }
-  &.erro {
-    background: #fde8e7;
-    color: #a1251b;
-  }
-  &.alerta {
-    background: #fff4e0;
-    color: #6b3b00;
-  }
-}
-h3 {
-  font-size: 15px;
-  margin: 16px 0 8px;
-}
-.edicao {
-  padding-top: 8px;
-}
-.revisar {
-  color: #8a4b00;
-  font-weight: 600;
-}
-.botoes {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 12px;
-  .espaco {
-    flex: 1;
-  }
 }
-.dados {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 4px 12px;
+
+/* Tentativas */
+.linha-tempo {
+  list-style: none;
   margin: 0;
-  dt {
-    color: var(--texto-suave);
-    font-size: 13px;
-  }
-  dd {
-    margin: 0;
-  }
-  .pre {
-    white-space: pre-wrap;
-  }
-  .quebra {
-    word-break: break-all;
-  }
-}
-.trabalho {
-  background: #f2e9ff;
-  border-radius: 8px;
-  padding: 8px 12px;
-  margin: 12px 0;
+  padding: 0;
 }
 .tentativa {
-  border-left: 4px solid #c4cad3;
-  padding: 8px 12px;
-  margin: 10px 0;
-  background: #fafbfc;
-  border-radius: 0 8px 8px 0;
+  --cor: var(--borda-forte);
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding-bottom: 20px;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 16px;
+    bottom: 0;
+    width: 2px;
+    background: var(--borda);
+  }
+  &:last-child::before {
+    display: none;
+  }
   &.ok {
-    border-color: #1b6b35;
+    --cor: #17b26a;
   }
   &.erro {
-    border-color: #b3261e;
+    --cor: #f04438;
   }
   &.alerta {
-    border-color: #d98a00;
+    --cor: #f79009;
   }
-  .linha-t {
+  .marcador {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--cor);
+    position: relative;
+  }
+  .conteudo-t {
+    flex: 1;
+    min-width: 0;
     display: flex;
-    gap: 8px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .topo-t {
+    display: flex;
     align-items: baseline;
-    .espaco {
-      flex: 1;
-    }
+    gap: 8px;
+    flex-wrap: wrap;
   }
   .resultado {
-    font-weight: 600;
+    font-weight: 500;
+    color: var(--texto-2);
   }
   .mensagem {
-    margin: 4px 0;
+    font-size: 13px;
     code {
-      background: #fde8e7;
-      padding: 0 4px;
+      background: #fef3f2;
+      color: #b42318;
+      padding: 1px 5px;
       border-radius: 4px;
+      font-size: 12px;
     }
+  }
+  .ver-dados {
+    align-self: flex-start;
+    margin-left: -12px;
   }
 }
-@media (max-width: 600px) {
-  .dados {
-    grid-template-columns: 1fr;
-    dd {
-      margin-bottom: 6px;
-    }
-  }
+.vazio-t {
+  color: var(--texto-2);
 }

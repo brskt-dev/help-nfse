@@ -1,11 +1,9 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
 import { documento } from '../../core/formato';
@@ -13,114 +11,120 @@ import { RecorrenciaResumo, temCampo } from '../../core/modelos';
 
 @Component({
   selector: 'app-recorrencias',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatTooltipModule],
   template: `
-    <div class="conteudo">
-      <div class="titulo-pagina">
-        <h1>Recorrências</h1>
-        <span class="suave">{{ ativas() }} ativa(s) de {{ lista().length }}</span>
-        <span class="espaco"></span>
-        <a mat-flat-button routerLink="/recorrencias/nova"><mat-icon>add</mat-icon> Nova recorrência</a>
+    <div class="pagina">
+      <header class="cabecalho-pagina">
+        <div class="titulos">
+          <h1>Recorrências</h1>
+          <p class="subtitulo">Cada recorrência gera uma nota por mês: cliente + serviço, com o valor preenchido mês a mês.</p>
+        </div>
+        <div class="acoes">
+          <a mat-flat-button routerLink="/recorrencias/nova"><mat-icon>add</mat-icon> Nova recorrência</a>
+        </div>
+      </header>
+
+      <div class="barra-filtros">
+        <label class="com-prefixo busca">
+          <mat-icon class="prefixo">search</mat-icon>
+          <input class="ctl" placeholder="Buscar cliente, serviço ou descrição" aria-label="Buscar recorrências" [ngModel]="busca()" (ngModelChange)="busca.set($event)" />
+        </label>
+        <div class="segmentos" role="group" aria-label="Filtrar recorrências">
+          <button [class.ativo]="filtro() === 'ativas'" (click)="filtro.set('ativas')">Ativas <span class="qtd">{{ ativas() }}</span></button>
+          <button [class.ativo]="filtro() === 'inativas'" (click)="filtro.set('inativas')">
+            Inativas <span class="qtd">{{ lista().length - ativas() }}</span>
+          </button>
+          <button [class.ativo]="filtro() === 'todas'" (click)="filtro.set('todas')">Todas</button>
+        </div>
       </div>
-      <div class="filtros">
-        <mat-form-field class="busca">
-          <mat-icon matPrefix>search</mat-icon>
-          <input matInput placeholder="Buscar" [ngModel]="busca()" (ngModelChange)="busca.set($event)" />
-        </mat-form-field>
-        <mat-button-toggle-group [value]="filtro()" (change)="filtro.set($event.value)">
-          <mat-button-toggle value="ativas">Ativas</mat-button-toggle>
-          <mat-button-toggle value="inativas">Inativas</mat-button-toggle>
-          <mat-button-toggle value="todas">Todas</mat-button-toggle>
-        </mat-button-toggle-group>
-      </div>
-      @if (carregando()) {
-        <mat-progress-bar mode="indeterminate" />
-      }
-      <div class="cartao lista">
-        @for (r of filtradas(); track r.id) {
-          <a class="item" [routerLink]="['/recorrencias', r.id]" [class.inativa]="!r.ativa">
-            <div class="principal">
-              <strong>{{ r.identificacao }}</strong>
-              <span class="suave pequeno">{{ r.tomadorNome }} · {{ doc(r.tomadorDocumento) }}{{ r.servicoNome ? ' · ' + r.servicoNome : '' }}</span>
-              <span class="pequeno descricao">{{ r.descricao }}</span>
-            </div>
-            <div class="marcas">
-              @if (!r.ativa) {
-                <span class="situacao s-Ignorada">Inativa</span>
-              }
-              @if (r.referenciaServico === 'MesmoMes') {
-                <span class="tag">serviço no mesmo mês da emissão</span>
-              }
-              @if (temCampo(r.camposVariaveis, 'Descricao')) {
-                <span class="tag">descrição variável</span>
-              }
-              @if (temCampo(r.camposVariaveis, 'InformacoesComplementares')) {
-                <span class="tag">info. complementares variável</span>
-              }
-            </div>
-            <mat-icon class="suave">chevron_right</mat-icon>
-          </a>
-        } @empty {
-          <p class="suave vazio">Nenhuma recorrência encontrada.</p>
+
+      <div class="cartao">
+        @if (carregando()) {
+          <mat-progress-bar mode="indeterminate" />
+        }
+        @if (filtradas().length) {
+          <div class="tabela-wrap">
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th>Recorrência</th>
+                  <th>Serviço</th>
+                  <th>Mês do serviço</th>
+                  <th>Revisar todo mês</th>
+                  <th class="fim"><span class="cdk-visually-hidden">Abrir</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of filtradas(); track r.id) {
+                  <tr class="clicavel" [class.inativa]="!r.ativa">
+                    <td>
+                      <div class="nome">
+                        <a class="link-linha" [routerLink]="['/recorrencias', r.id]">{{ r.identificacao }}</a>
+                        @if (!r.ativa) {
+                          <span class="etiqueta">Inativa</span>
+                        }
+                      </div>
+                      <div class="secundario">{{ r.tomadorNome }} · <span class="nums">{{ doc(r.tomadorDocumento) }}</span></div>
+                    </td>
+                    <td class="servico">
+                      <div>{{ r.servicoNome || '—' }}</div>
+                      <div class="secundario descricao" [title]="r.descricao">{{ r.descricao }}</div>
+                    </td>
+                    <td class="secundario">{{ r.referenciaServico === 'MesmoMes' ? 'Mesmo mês' : 'Mês anterior' }}</td>
+                    <td>
+                      <div class="marcas">
+                        <span class="etiqueta">Valor</span>
+                        @if (temCampo(r.camposVariaveis, 'Descricao')) {
+                          <span class="etiqueta">Descrição</span>
+                        }
+                        @if (temCampo(r.camposVariaveis, 'InformacoesComplementares')) {
+                          <span class="etiqueta">Inf. complementares</span>
+                        }
+                      </div>
+                    </td>
+                    <td class="fim"><mat-icon class="i-20">chevron_right</mat-icon></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (!carregando()) {
+          <div class="estado-vazio">
+            <span class="icone"><mat-icon>event_repeat</mat-icon></span>
+            @if (busca() || filtro() !== 'ativas') {
+              <h3>Nenhuma recorrência encontrada</h3>
+              <p>Ajuste a busca ou o filtro.</p>
+            } @else {
+              <h3>Nenhuma recorrência ativa</h3>
+              <p>Crie uma recorrência para cada nota que se repete todo mês.</p>
+              <a mat-flat-button routerLink="/recorrencias/nova"><mat-icon>add</mat-icon> Nova recorrência</a>
+            }
+          </div>
         }
       </div>
     </div>
   `,
   styles: `
-    .filtros {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
-      .busca {
-        width: 320px;
-        max-width: 100%;
-      }
-    }
-    .lista {
-      padding: 0;
-    }
-    .item {
+    .nome {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 10px 14px;
-      border-bottom: 1px solid #eceff3;
-      color: inherit;
-      text-decoration: none;
-      &:hover {
-        background: #f7f9fc;
-      }
-      &.inativa {
-        opacity: 0.65;
-      }
+      gap: 8px;
     }
-    .principal {
-      flex: 1;
-      display: grid;
-      gap: 2px;
-      min-width: 0;
-    }
-    .descricao {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    .servico {
+      max-width: 360px;
+      .descricao {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
     .marcas {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       flex-wrap: wrap;
-      justify-content: flex-end;
     }
-    .tag {
-      border: 1px solid var(--borda);
-      border-radius: 6px;
-      padding: 0 6px;
-      font-size: 11px;
-    }
-    .vazio {
-      padding: 16px;
+    tr.inativa td:not(.fim) {
+      opacity: 0.55;
     }
   `,
 })
@@ -139,7 +143,7 @@ export class RecorrenciasPagina implements OnInit {
     return this.lista().filter(
       (r) =>
         (f === 'todas' || (f === 'ativas') === r.ativa) &&
-        (!b || `${r.identificacao} ${r.tomadorNome} ${r.tomadorDocumento} ${r.descricao}`.toLowerCase().includes(b)),
+        (!b || `${r.identificacao} ${r.tomadorNome} ${r.tomadorDocumento} ${r.servicoNome ?? ''} ${r.descricao}`.toLowerCase().includes(b)),
     );
   });
 

@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { ResultadoLote } from '../core/modelos';
 
 export interface DadosResultadoLote {
@@ -10,36 +11,50 @@ export interface DadosResultadoLote {
 
 @Component({
   selector: 'app-resultado-lote',
-  imports: [MatDialogModule, MatButtonModule],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ data.titulo }}</h2>
+    <header mat-dialog-title class="dlg-topo">
+      <div class="titulos">
+        <h2>{{ data.titulo }}</h2>
+        <p>{{ data.resultado.sucessos }} {{ data.resultado.sucessos === 1 ? 'concluída' : 'concluídas' }} · {{ data.resultado.falhas }} sem alteração</p>
+      </div>
+      <button mat-icon-button mat-dialog-close class="fechar" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+    </header>
     <mat-dialog-content>
-      <p>
-        <strong>{{ data.resultado.sucessos }}</strong> concluída(s).
-        <strong class="erro-texto">{{ data.resultado.falhas }}</strong> não puderam ser alteradas:
-      </p>
       <ul class="lista">
         @for (i of falhas; track i.id) {
           <li>
             <strong>{{ i.identificacao || 'Nota ' + i.id }}</strong>
             <ul>
               @for (e of i.erros.length ? i.erros : [i.mensagem]; track $index) {
-                <li class="erro-texto">{{ e }}</li>
+                <li>{{ e }}</li>
               }
             </ul>
           </li>
         }
       </ul>
     </mat-dialog-content>
-    <mat-dialog-actions align="end">
+    <mat-dialog-actions>
       <button mat-flat-button mat-dialog-close>Entendi</button>
     </mat-dialog-actions>
   `,
   styles: `
     .lista {
-      padding-left: 18px;
-      li {
-        margin-bottom: 6px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      > li {
+        padding: 10px 0;
+        border-bottom: 1px solid #eef0f3;
+      }
+      > li:last-child {
+        border-bottom: 0;
+      }
+      ul {
+        margin: 4px 0 0;
+        padding-left: 18px;
+        color: var(--erro);
+        font-size: 13px;
       }
     }
   `,

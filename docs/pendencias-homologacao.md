@@ -1,8 +1,8 @@
 # Pendências para a homologação (Produção Restrita da NFS-e Nacional)
 
 Esta entrega valida o fluxo **simulado**. Antes da integração real, os itens abaixo precisam ser confirmados.
-Nada aqui foi presumido como regra fiscal; os campos existem no sistema e estão marcados como
-"confirmar" na interface.
+Nada aqui foi presumido como regra fiscal: os campos já existem no sistema, e a revisão com o contador
+acontece fora da interface, usando esta lista.
 
 ## 1. Confirmar com o contador
 

@@ -1,12 +1,11 @@
 import { Component, input } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatExpansionModule } from '@angular/material/expansion';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+import { MatIconModule } from '@angular/material/icon';
 import { DadosServico, DadosTomador, Endereco } from '../core/modelos';
 import { OPCOES_TRIBUTACAO } from '../core/rotulos';
+import { MesAno } from '../core/variaveis';
+import { TextoVariavel } from './texto-variavel';
 
 export function formEndereco(fb: FormBuilder, e?: Endereco | null): FormGroup {
   return fb.group({
@@ -49,158 +48,253 @@ export function formServico(fb: FormBuilder, s?: DadosServico | null, municipioP
   });
 }
 
+/** Campos de endereço (emissor e tomador). */
+@Component({
+  selector: 'app-campos-endereco',
+  imports: [ReactiveFormsModule],
+  template: `
+    <div class="grade" [formGroup]="grupo()">
+      <div class="campo c-3">
+        <label [for]="p + 'cep'">CEP</label>
+        <input [id]="p + 'cep'" formControlName="cep" inputmode="numeric" autocomplete="postal-code" />
+      </div>
+      <div class="campo c-6">
+        <label [for]="p + 'logradouro'">Logradouro</label>
+        <input [id]="p + 'logradouro'" formControlName="logradouro" />
+      </div>
+      <div class="campo c-3">
+        <label [for]="p + 'numero'">Número</label>
+        <input [id]="p + 'numero'" formControlName="numero" />
+      </div>
+      <div class="campo c-6">
+        <label [for]="p + 'complemento'">Complemento</label>
+        <input [id]="p + 'complemento'" formControlName="complemento" />
+      </div>
+      <div class="campo c-6">
+        <label [for]="p + 'bairro'">Bairro</label>
+        <input [id]="p + 'bairro'" formControlName="bairro" />
+      </div>
+      <div class="campo c-5">
+        <label [for]="p + 'municipio'">Município</label>
+        <input [id]="p + 'municipio'" formControlName="nomeMunicipio" />
+      </div>
+      <div class="campo c-2">
+        <label [for]="p + 'uf'">UF</label>
+        <input [id]="p + 'uf'" formControlName="uf" maxlength="2" style="text-transform: uppercase" />
+      </div>
+      <div class="campo c-5">
+        <label [for]="p + 'ibge'">Código IBGE do município</label>
+        <input [id]="p + 'ibge'" formControlName="codigoMunicipio" maxlength="7" inputmode="numeric" placeholder="7 dígitos" />
+      </div>
+    </div>
+  `,
+})
+export class CamposEndereco {
+  readonly grupo = input.required<FormGroup>();
+  /** Prefixo dos ids, para não repetir ids quando há mais de um endereço na tela. */
+  readonly prefixo = input('end');
+  protected get p(): string {
+    return this.prefixo() + '-';
+  }
+}
+
 @Component({
   selector: 'app-campos-tomador',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatExpansionModule],
+  imports: [ReactiveFormsModule, MatIconModule, CamposEndereco],
   template: `
-    <div class="grade-form" [formGroup]="grupo()">
-      <mat-form-field>
-        <mat-label>CPF ou CNPJ</mat-label>
-        <input matInput formControlName="documento" placeholder="Somente números ou com pontuação" />
-        <mat-hint>CNPJ alfanumérico aceito</mat-hint>
-      </mat-form-field>
-      <mat-form-field class="largo-2">
-        <mat-label>Nome / razão social</mat-label>
-        <input matInput formControlName="nome" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>E-mail</mat-label>
-        <input matInput formControlName="email" type="email" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Telefone</mat-label>
-        <input matInput formControlName="telefone" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Inscrição municipal</mat-label>
-        <input matInput formControlName="inscricaoMunicipal" />
-      </mat-form-field>
-    </div>
-    <mat-expansion-panel class="painel-endereco">
-      <mat-expansion-panel-header>
-        <mat-panel-title>Endereço do tomador</mat-panel-title>
-        <mat-panel-description>Opcional — exigência a confirmar com o contador</mat-panel-description>
-      </mat-expansion-panel-header>
-      <div class="grade-form" [formGroup]="$any(grupo().get('endereco'))">
-        <mat-form-field><mat-label>CEP</mat-label><input matInput formControlName="cep" /></mat-form-field>
-        <mat-form-field class="largo-2"><mat-label>Logradouro</mat-label><input matInput formControlName="logradouro" /></mat-form-field>
-        <mat-form-field><mat-label>Número</mat-label><input matInput formControlName="numero" /></mat-form-field>
-        <mat-form-field><mat-label>Complemento</mat-label><input matInput formControlName="complemento" /></mat-form-field>
-        <mat-form-field><mat-label>Bairro</mat-label><input matInput formControlName="bairro" /></mat-form-field>
-        <mat-form-field><mat-label>Código IBGE do município</mat-label><input matInput formControlName="codigoMunicipio" maxlength="7" /></mat-form-field>
-        <mat-form-field><mat-label>Município</mat-label><input matInput formControlName="nomeMunicipio" /></mat-form-field>
-        <mat-form-field><mat-label>UF</mat-label><input matInput formControlName="uf" maxlength="2" /></mat-form-field>
+    <div class="grade" [formGroup]="grupo()">
+      <div class="campo c-4">
+        <label for="tom-documento">CPF ou CNPJ</label>
+        <input id="tom-documento" formControlName="documento" autocomplete="off" />
       </div>
-    </mat-expansion-panel>
+      <div class="campo c-8">
+        <label for="tom-nome">Nome ou razão social</label>
+        <input id="tom-nome" formControlName="nome" autocomplete="off" />
+      </div>
+      <div class="campo c-5">
+        <label for="tom-email">E-mail <span class="opcional">opcional</span></label>
+        <input id="tom-email" formControlName="email" type="email" autocomplete="off" />
+      </div>
+      <div class="campo c-3">
+        <label for="tom-telefone">Telefone <span class="opcional">opcional</span></label>
+        <input id="tom-telefone" formControlName="telefone" inputmode="tel" autocomplete="off" />
+      </div>
+      <div class="campo c-4">
+        <label for="tom-im">Inscrição municipal <span class="opcional">opcional</span></label>
+        <input id="tom-im" formControlName="inscricaoMunicipal" autocomplete="off" />
+      </div>
+    </div>
+    <details class="expansivel" [open]="temEndereco()">
+      <summary>
+        <mat-icon class="seta">chevron_right</mat-icon>
+        <span>Endereço</span>
+        <span class="opcional">opcional</span>
+      </summary>
+      <div class="dentro">
+        <app-campos-endereco [grupo]="$any(grupo().get('endereco'))" prefixo="tom-end" />
+      </div>
+    </details>
   `,
   styles: `
-    .largo-2 {
-      grid-column: span 2;
-    }
-    .painel-endereco {
-      margin-top: 12px;
-      box-shadow: none !important;
+    .expansivel {
+      margin-top: 16px;
       border: 1px solid var(--borda);
-    }
-    @media (max-width: 600px) {
-      .largo-2 {
-        grid-column: auto;
+      border-radius: var(--raio);
+      summary {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 12px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+        list-style: none;
+        border-radius: var(--raio);
+        &::-webkit-details-marker {
+          display: none;
+        }
+        &:hover {
+          background: #fafbfc;
+        }
+        &:focus-visible {
+          outline: 2px solid var(--primaria);
+          outline-offset: -2px;
+        }
+        .seta {
+          font-size: 18px;
+          width: 18px;
+          height: 18px;
+          color: var(--texto-3);
+          transition: transform 0.15s;
+        }
+        .opcional {
+          font-weight: 400;
+          color: var(--texto-3);
+        }
+      }
+      &[open] summary .seta {
+        transform: rotate(90deg);
+      }
+      .dentro {
+        padding: 4px 12px 14px;
+        container-type: inline-size;
       }
     }
   `,
 })
 export class CamposTomador {
   readonly grupo = input.required<FormGroup>();
+  protected temEndereco(): boolean {
+    const e = this.grupo().get('endereco')?.value as Endereco | undefined;
+    return !!e && Object.values(e).some((v) => !!v);
+  }
 }
 
 @Component({
   selector: 'app-campos-servico',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule],
+  imports: [ReactiveFormsModule, MatCheckboxModule, TextoVariavel],
   template: `
-    <div class="grade-form" [formGroup]="grupo()">
-      <mat-form-field class="largo">
-        <mat-label>Descrição do serviço</mat-label>
-        <textarea matInput formControlName="descricao" rows="3"></textarea>
-        @if (mostrarMarcadores()) {
-          <mat-hint>
-            Mês do serviço: {{ '{mes_referencia}' }} → outubro · {{ '{mes_ano_referencia}' }} → outubro/2026 · {{ '{referencia}' }} → 10/2026.
-            Mês de emissão: {{ '{mes}' }}, {{ '{mes_ano}' }}, {{ '{competencia}' }}. Em MAIÚSCULAS ({{ '{MES_REFERENCIA}' }}) gera OUTUBRO.
-          </mat-hint>
-        }
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Cód. tributação nacional <span class="selo-confirmar">confirmar</span></mat-label>
-        <input matInput formControlName="codigoTributacaoNacional" maxlength="6" placeholder="6 dígitos" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Cód. tributação municipal</mat-label>
-        <input matInput formControlName="codigoTributacaoMunicipal" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Código NBS</mat-label>
-        <input matInput formControlName="codigoNbs" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Município de prestação (IBGE) <span class="selo-confirmar">confirmar</span></mat-label>
-        <input matInput formControlName="codigoMunicipioPrestacao" maxlength="7" placeholder="7 dígitos" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Tributação do ISSQN <span class="selo-confirmar">confirmar</span></mat-label>
-        <mat-select formControlName="tributacaoIssqn">
+    <div class="grade" [formGroup]="grupo()">
+      <app-texto-variavel
+        class="c-12"
+        [controle]="grupo().get('descricao')"
+        rotulo="Descrição do serviço"
+        [linhas]="3"
+        [emissao]="emissao()"
+        [referencia]="referencia()"
+        [mostrarDica]="mostrarDicaVariaveis()"
+      />
+
+      <div class="campo c-4">
+        <label for="srv-ctn">Código de tributação nacional</label>
+        <input id="srv-ctn" formControlName="codigoTributacaoNacional" maxlength="6" inputmode="numeric" placeholder="6 dígitos" />
+      </div>
+      <div class="campo c-4">
+        <label for="srv-nbs">Código NBS</label>
+        <input id="srv-nbs" formControlName="codigoNbs" inputmode="numeric" />
+      </div>
+      <div class="campo c-4">
+        <label for="srv-ctm">Código municipal <span class="opcional">opcional</span></label>
+        <input id="srv-ctm" formControlName="codigoTributacaoMunicipal" />
+      </div>
+      <div class="campo c-4">
+        <label for="srv-municipio">Município da prestação (IBGE)</label>
+        <input id="srv-municipio" formControlName="codigoMunicipioPrestacao" maxlength="7" inputmode="numeric" placeholder="7 dígitos" />
+      </div>
+      <div class="campo c-4">
+        <label for="srv-trib">Tributação do ISSQN</label>
+        <select id="srv-trib" formControlName="tributacaoIssqn">
           @for (o of tributacao; track o.valor) {
-            <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
+            <option [ngValue]="o.valor">{{ o.rotulo }}</option>
           }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Alíquota ISS (%) <span class="selo-confirmar">confirmar</span></mat-label>
-        <input matInput formControlName="aliquotaIss" type="number" step="0.01" min="0" max="100" />
-        <mat-hint>Informativa: o sistema não calcula tributos</mat-hint>
-      </mat-form-field>
+        </select>
+      </div>
+      <div class="campo c-4">
+        <label for="srv-aliquota">Alíquota do ISS (%)</label>
+        <input id="srv-aliquota" formControlName="aliquotaIss" type="number" step="0.01" min="0" max="100" />
+      </div>
       @if (mostrarIssRetido()) {
-        <div class="check">
+        <div class="c-12">
           <mat-checkbox formControlName="issRetido">ISS retido pelo tomador</mat-checkbox>
-          <span class="selo-confirmar">confirmar</span>
         </div>
       }
-      <div class="largo subtitulo">
-        IBS/CBS (Reforma Tributária) <span class="selo-confirmar">confirmar</span>
-        <span class="pequeno suave">— classificação informada na DPS; os valores são apurados pelo sistema nacional.</span>
+
+      <div class="divisor c-12">
+        <strong>IBS e CBS</strong>
+        <span>Classificação da Reforma Tributária enviada na DPS. Os valores são apurados pelo sistema nacional.</span>
       </div>
-      <mat-form-field>
-        <mat-label>CST IBS/CBS</mat-label>
-        <input matInput formControlName="cstIbsCbs" maxlength="3" placeholder="3 dígitos" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Classificação tributária (cClassTrib)</mat-label>
-        <input matInput formControlName="classificacaoTributariaIbsCbs" maxlength="6" placeholder="6 dígitos" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Indicador da operação</mat-label>
-        <input matInput formControlName="indicadorOperacaoIbsCbs" maxlength="6" placeholder="6 dígitos" />
-      </mat-form-field>
-      <mat-form-field class="largo">
-        <mat-label>Informações complementares</mat-label>
-        <textarea matInput formControlName="informacoesComplementares" rows="2"></textarea>
-      </mat-form-field>
+      <div class="campo c-4">
+        <label for="srv-cst">CST</label>
+        <input id="srv-cst" formControlName="cstIbsCbs" maxlength="3" inputmode="numeric" placeholder="3 dígitos" />
+      </div>
+      <div class="campo c-4">
+        <label for="srv-cclass">Classificação (cClassTrib)</label>
+        <input id="srv-cclass" formControlName="classificacaoTributariaIbsCbs" maxlength="6" inputmode="numeric" placeholder="6 dígitos" />
+      </div>
+      <div class="campo c-4">
+        <label for="srv-ind">Indicador da operação</label>
+        <input id="srv-ind" formControlName="indicadorOperacaoIbsCbs" maxlength="6" inputmode="numeric" placeholder="6 dígitos" />
+      </div>
+
+      <app-texto-variavel
+        class="c-12"
+        [controle]="grupo().get('informacoesComplementares')"
+        rotulo="Informações complementares"
+        [opcional]="true"
+        [linhas]="2"
+        [emissao]="emissao()"
+        [referencia]="referencia()"
+        [mostrarDica]="false"
+      />
     </div>
   `,
   styles: `
-    .check {
+    .divisor {
       display: flex;
-      align-items: center;
-    }
-    .subtitulo {
-      font-weight: 600;
+      flex-direction: column;
+      gap: 2px;
+      padding-top: 16px;
       margin-top: 4px;
+      border-top: 1px solid var(--borda);
+      strong {
+        font-size: 13px;
+        font-weight: 600;
+      }
+      span {
+        font-size: 12px;
+        color: var(--texto-2);
+      }
     }
   `,
 })
 export class CamposServico {
   readonly grupo = input.required<FormGroup>();
-  readonly mostrarMarcadores = input(false);
   /** No cadastro de serviço a retenção não se aplica: ela é definida no cliente. */
   readonly mostrarIssRetido = input(true);
+  readonly mostrarDicaVariaveis = input(true);
+  /** Meses usados na prévia das variáveis (padrão: mês atual e o anterior). */
+  readonly emissao = input<MesAno | null>(null);
+  readonly referencia = input<MesAno | null>(null);
   protected readonly tributacao = OPCOES_TRIBUTACAO;
 }
 

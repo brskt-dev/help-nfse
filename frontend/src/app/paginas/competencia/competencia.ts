@@ -3,9 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -38,6 +36,7 @@ import { NotaDetalheDialog } from './nota-detalhe';
 
 const EDITAVEIS: SituacaoNota[] = ['Pendente', 'Pronta', 'Erro'];
 const EM_ANDAMENTO: SituacaoNota[] = ['Processando', 'ResultadoAConfirmar'];
+const SEMPRE_VISIVEIS: SituacaoNota[] = ['Pendente', 'Pronta', 'Emitida'];
 
 @Component({
   selector: 'app-competencia',
@@ -45,9 +44,7 @@ const EM_ANDAMENTO: SituacaoNota[] = ['Processando', 'ResultadoAConfirmar'];
     FormsModule,
     MatButtonModule,
     MatCheckboxModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
     MatMenuModule,
     MatProgressBarModule,
     MatTooltipModule,
@@ -91,6 +88,20 @@ export class CompetenciaPagina {
   });
   protected readonly total = computed(() => this.resumo().reduce((acc, r) => acc + (r.situacao === 'Ignorada' ? 0 : r.total), 0));
   protected readonly prontas = computed(() => this.resumo().find((r) => r.situacao === 'Pronta')!);
+  protected readonly quantidadeTodas = computed(() => this.comp()?.linhas.length ?? 0);
+  /** Pendente, Pronta e Emitida sempre aparecem; as demais só quando há linhas nelas. */
+  protected readonly filtrosVisiveis = computed(() =>
+    this.resumo().filter((r) => SEMPRE_VISIVEIS.includes(r.situacao) || r.quantidade > 0 || this.filtro() === r.situacao),
+  );
+  protected readonly rotuloFiltro: Record<SituacaoNota, string> = {
+    Pendente: 'Pendentes',
+    Pronta: 'Prontas',
+    Processando: 'Processando',
+    ResultadoAConfirmar: 'A confirmar',
+    Erro: 'Com erro',
+    Emitida: 'Emitidas',
+    Ignorada: 'Ignoradas',
+  };
 
   protected readonly linhas = computed(() => {
     const f = this.filtro();
@@ -105,6 +116,9 @@ export class CompetenciaPagina {
           l.descricao.toLowerCase().includes(b)),
     );
   });
+  protected readonly totalVisivel = computed(() =>
+    this.linhas().reduce((acc, l) => acc + (l.situacao === 'Ignorada' ? 0 : (l.valor ?? 0)), 0),
+  );
   protected readonly selecaoVisivel = computed(() => this.linhas().filter((l) => this.selecionados().has(l.id)));
   protected readonly todasSelecionadas = computed(
     () => this.linhas().length > 0 && this.selecaoVisivel().length === this.linhas().length,
@@ -325,8 +339,6 @@ export class CompetenciaPagina {
       .open(NotaDetalheDialog, {
         data: { id: l.id, editar },
         width: '920px',
-        maxWidth: '100vw',
-        maxHeight: '100vh',
         panelClass: 'dialogo-detalhe',
         autoFocus: false,
       })
@@ -338,7 +350,7 @@ export class CompetenciaPagina {
     const c = this.comp();
     if (!c?.id) return;
     this.dialog
-      .open(AvulsaDialog, { data: { competenciaId: c.id, rotulo: this.titulo(), ano: c.ano, mes: c.mes }, width: '760px', maxWidth: '100vw', autoFocus: false })
+      .open(AvulsaDialog, { data: { competenciaId: c.id, rotulo: this.titulo(), ano: c.ano, mes: c.mes }, width: '720px', autoFocus: false })
       .afterClosed()
       .subscribe((criada) => criada && this.carregar());
   }
@@ -347,7 +359,7 @@ export class CompetenciaPagina {
     const c = this.comp();
     if (!c?.id) return;
     this.dialog
-      .open(EmitirDialog, { data: { competenciaId: c.id, rotulo: this.titulo() }, width: '640px', maxWidth: '100vw', disableClose: true })
+      .open(EmitirDialog, { data: { competenciaId: c.id, rotulo: this.titulo() }, width: '600px', disableClose: true })
       .afterClosed()
       .subscribe((lote) => {
         if (lote) {

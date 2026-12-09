@@ -1,192 +1,237 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Api } from '../../core/api';
 import { dataHoraBr, mensagemErro } from '../../core/formato';
 import { Emissor, Sistema } from '../../core/modelos';
 import { OPCOES_APURACAO, OPCOES_DATA_COMPETENCIA, OPCOES_REGIME_ESPECIAL, OPCOES_SIMPLES, OPCOES_TOTAIS_TRIBUTOS } from '../../core/rotulos';
-import { formEndereco, limpar } from '../../compartilhado/formularios';
+import { CamposEndereco, formEndereco, limpar } from '../../compartilhado/formularios';
 
 @Component({
   selector: 'app-emissor',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [ReactiveFormsModule, MatButtonModule, MatIconModule, CamposEndereco],
   template: `
-    <div class="conteudo">
-      <div class="titulo-pagina">
-        <h1>Emissor (prestador)</h1>
-        @if (emissor()?.atualizadoEm) {
-          <span class="suave pequeno">Atualizado em {{ dataHora(emissor()!.atualizadoEm) }}</span>
-        }
-      </div>
-
-      @if (emissor()?.pendenciasConfirmacao?.length) {
-        <div class="cartao pendencias">
-          <strong><mat-icon>fact_check</mat-icon> Itens a confirmar com o contador antes da homologação</strong>
-          <ul>
-            @for (p of emissor()!.pendenciasConfirmacao; track p) {
-              <li>{{ p }}</li>
+    <div class="pagina estreita">
+      <header class="cabecalho-pagina">
+        <div class="titulos">
+          <h1>Emissor</h1>
+          <p class="subtitulo">
+            Prestador que emite as notas.
+            @if (emissor()?.atualizadoEm) {
+              Atualizado em {{ dataHora(emissor()!.atualizadoEm) }}.
             }
-          </ul>
+          </p>
         </div>
-      }
+      </header>
 
-      <form [formGroup]="form" (ngSubmit)="salvar()">
-        <fieldset class="secao">
-          <legend>Dados cadastrais</legend>
-          <div class="grade-form">
-            <mat-form-field class="largo"><mat-label>Razão social</mat-label><input matInput formControlName="razaoSocial" /></mat-form-field>
-            <mat-form-field><mat-label>Nome fantasia</mat-label><input matInput formControlName="nomeFantasia" /></mat-form-field>
-            <mat-form-field><mat-label>CNPJ</mat-label><input matInput formControlName="cnpj" /></mat-form-field>
-            <mat-form-field>
-              <mat-label>Inscrição municipal <span class="selo-confirmar">confirmar</span></mat-label>
-              <input matInput formControlName="inscricaoMunicipal" />
-            </mat-form-field>
-            <mat-form-field><mat-label>E-mail</mat-label><input matInput formControlName="email" type="email" /></mat-form-field>
-            <mat-form-field><mat-label>Telefone</mat-label><input matInput formControlName="telefone" /></mat-form-field>
-          </div>
-        </fieldset>
-        <fieldset class="secao" [formGroup]="$any(form.get('endereco'))">
-          <legend>Endereço e município</legend>
-          <div class="grade-form">
-            <mat-form-field><mat-label>CEP</mat-label><input matInput formControlName="cep" /></mat-form-field>
-            <mat-form-field class="largo-2"><mat-label>Logradouro</mat-label><input matInput formControlName="logradouro" /></mat-form-field>
-            <mat-form-field><mat-label>Número</mat-label><input matInput formControlName="numero" /></mat-form-field>
-            <mat-form-field><mat-label>Complemento</mat-label><input matInput formControlName="complemento" /></mat-form-field>
-            <mat-form-field><mat-label>Bairro</mat-label><input matInput formControlName="bairro" /></mat-form-field>
-            <mat-form-field><mat-label>Código IBGE do município</mat-label><input matInput formControlName="codigoMunicipio" maxlength="7" /></mat-form-field>
-            <mat-form-field><mat-label>Município</mat-label><input matInput formControlName="nomeMunicipio" /></mat-form-field>
-            <mat-form-field><mat-label>UF</mat-label><input matInput formControlName="uf" maxlength="2" /></mat-form-field>
-          </div>
-        </fieldset>
-        <fieldset class="secao">
-          <legend>Regime tributário <span class="selo-confirmar">confirmar com o contador</span></legend>
-          <div class="grade-form">
-            <mat-form-field>
-              <mat-label>Opção pelo Simples Nacional</mat-label>
-              <mat-select formControlName="opcaoSimplesNacional">
-                @for (o of simples; track o.valor) {
-                  <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Regime de apuração (ME/EPP)</mat-label>
-              <mat-select formControlName="regimeApuracaoSimples">
-                @for (o of apuracao; track o.valor) {
-                  <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Totais aproximados de tributos (Lei 12.741)</mat-label>
-              <mat-select formControlName="totaisTributos">
-                @for (o of totais; track o.valor) {
-                  <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            @if (form.get('totaisTributos')!.value === 'PercentualSimplesNacional') {
-              <mat-form-field>
-                <mat-label>Percentual aproximado de tributos do Simples (%)</mat-label>
-                <input matInput formControlName="percentualTributosSimples" type="number" step="0.01" min="0" max="99.99" />
-              </mat-form-field>
-            }
-            <mat-form-field>
-              <mat-label>Regime especial de tributação</mat-label>
-              <mat-select formControlName="regimeEspecialTributacao">
-                @for (o of regimeEspecial; track o.valor) {
-                  <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-          <p class="pequeno suave">
-            As opções acima organizam os dados; os códigos exatos enviados na DPS serão conferidos no leiaute oficial da NFS-e Nacional
-            na etapa de homologação.
-          </p>
-        </fieldset>
-        <fieldset class="secao">
-          <legend>Parâmetros da integração</legend>
-          <div class="grade-form">
-            <mat-form-field>
-              <mat-label>Ambiente</mat-label>
-              <input matInput [value]="sistema()?.simulacao ? 'Simulação (sem validade fiscal)' : sistema()?.provedor ?? ''" disabled />
-              <mat-hint>Nesta versão não há emissão real</mat-hint>
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Série da DPS <span class="selo-confirmar">confirmar</span></mat-label>
-              <input matInput formControlName="serieDps" maxlength="5" />
-              <mat-hint>1 a 49999 (aplicativo próprio). O Emissor Web usa 70000–79999</mat-hint>
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Próximo número da DPS</mat-label>
-              <input matInput formControlName="proximoNumeroDps" type="number" min="1" />
-              <mat-hint>Cada nota recebe um número uma única vez</mat-hint>
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>Data de competência da DPS <span class="selo-confirmar">confirmar</span></mat-label>
-              <mat-select formControlName="regraDataCompetencia">
-                @for (o of regrasData; track o.valor) {
-                  <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-        </fieldset>
-        <fieldset class="secao">
-          <legend>Certificado digital A1</legend>
-          <p>
-            Situação:
-            <strong>{{ sistema()?.certificadoConfigurado ? 'arquivo configurado no servidor' : 'não configurado' }}</strong>
-            <span class="suave">(não utilizado na simulação)</span>
-          </p>
-          <p class="pequeno suave">
-            O certificado nunca é enviado por esta interface. Na etapa de homologação ele será carregado pelo backend a partir de um
-            secret do servidor (arquivo ou variável protegida), fora do repositório e dos logs.
-          </p>
-        </fieldset>
+      <form class="cartao formulario" [formGroup]="form" (ngSubmit)="salvar()">
+        <div class="secoes">
+          <section class="secao-form">
+            <div class="sobre">
+              <h2><mat-icon>badge</mat-icon> Dados cadastrais</h2>
+              <p>Identificação do prestador na nota.</p>
+            </div>
+            <div class="corpo grade">
+              <div class="campo c-8">
+                <label for="em-razao">Razão social</label>
+                <input id="em-razao" formControlName="razaoSocial" />
+              </div>
+              <div class="campo c-4">
+                <label for="em-cnpj">CNPJ</label>
+                <input id="em-cnpj" formControlName="cnpj" class="nums" />
+              </div>
+              <div class="campo c-6">
+                <label for="em-fantasia">Nome fantasia <span class="opcional">opcional</span></label>
+                <input id="em-fantasia" formControlName="nomeFantasia" />
+              </div>
+              <div class="campo c-6">
+                <label for="em-im">Inscrição municipal <span class="opcional">opcional</span></label>
+                <input id="em-im" formControlName="inscricaoMunicipal" />
+              </div>
+              <div class="campo c-6">
+                <label for="em-email">E-mail <span class="opcional">opcional</span></label>
+                <input id="em-email" formControlName="email" type="email" />
+              </div>
+              <div class="campo c-6">
+                <label for="em-telefone">Telefone <span class="opcional">opcional</span></label>
+                <input id="em-telefone" formControlName="telefone" inputmode="tel" />
+              </div>
+            </div>
+          </section>
+
+          <section class="secao-form">
+            <div class="sobre">
+              <h2><mat-icon>location_on</mat-icon> Endereço</h2>
+              <p>O código IBGE define o município do prestador.</p>
+            </div>
+            <div class="corpo">
+              <app-campos-endereco [grupo]="$any(form.get('endereco'))" prefixo="em-end" />
+            </div>
+          </section>
+
+          <section class="secao-form">
+            <div class="sobre">
+              <h2><mat-icon>account_balance</mat-icon> Regime tributário</h2>
+              <p>Enquadramento informado na DPS.</p>
+            </div>
+            <div class="corpo grade">
+              <div class="campo c-6">
+                <label for="em-simples">Simples Nacional</label>
+                <select id="em-simples" formControlName="opcaoSimplesNacional">
+                  @for (o of simples; track o.valor) {
+                    <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+                  }
+                </select>
+              </div>
+              <div class="campo c-6">
+                <label for="em-apuracao">Regime de apuração (ME/EPP)</label>
+                <select id="em-apuracao" formControlName="regimeApuracaoSimples">
+                  @for (o of apuracao; track o.valor) {
+                    <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+                  }
+                </select>
+              </div>
+              <div class="campo c-6">
+                <label for="em-especial">Regime especial de tributação</label>
+                <select id="em-especial" formControlName="regimeEspecialTributacao">
+                  @for (o of regimeEspecial; track o.valor) {
+                    <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+                  }
+                </select>
+              </div>
+              <div class="campo c-6">
+                <label for="em-totais">Totais aproximados de tributos</label>
+                <select id="em-totais" formControlName="totaisTributos">
+                  @for (o of totais; track o.valor) {
+                    <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+                  }
+                </select>
+                <small>Lei 12.741/2012.</small>
+              </div>
+              @if (form.get('totaisTributos')!.value === 'PercentualSimplesNacional') {
+                <div class="campo c-6">
+                  <label for="em-percentual">Percentual aproximado (%)</label>
+                  <input id="em-percentual" formControlName="percentualTributosSimples" type="number" step="0.01" min="0" max="99.99" />
+                </div>
+              }
+            </div>
+          </section>
+
+          <section class="secao-form">
+            <div class="sobre">
+              <h2><mat-icon>tag</mat-icon> Numeração da DPS</h2>
+              <p>Cada nota recebe série e número uma única vez; reenvios usam o mesmo número.</p>
+            </div>
+            <div class="corpo grade">
+              <div class="campo c-4">
+                <label for="em-serie">Série</label>
+                <input id="em-serie" formControlName="serieDps" maxlength="5" inputmode="numeric" />
+                <small>1 a 49999 para aplicativo próprio.</small>
+              </div>
+              <div class="campo c-4">
+                <label for="em-numero">Próximo número</label>
+                <input id="em-numero" formControlName="proximoNumeroDps" type="number" min="1" />
+              </div>
+              <div class="campo c-4">
+                <label for="em-data">Data de competência</label>
+                <select id="em-data" formControlName="regraDataCompetencia">
+                  @for (o of regrasData; track o.valor) {
+                    <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="secao-form">
+            <div class="sobre">
+              <h2><mat-icon>verified_user</mat-icon> Ambiente e certificado</h2>
+              <p>Definidos no servidor; não podem ser alterados por esta tela.</p>
+            </div>
+            <div class="corpo">
+              <ul class="estado">
+                <li>
+                  <mat-icon class="sim">science</mat-icon>
+                  <div>
+                    <strong>Ambiente</strong>
+                    <span>{{ sistema()?.simulacao ? 'Simulação — nenhuma nota tem validade fiscal' : sistema()?.provedor ?? '—' }}</span>
+                  </div>
+                </li>
+                <li>
+                  <mat-icon [class.ok]="sistema()?.certificadoConfigurado">{{ sistema()?.certificadoConfigurado ? 'verified' : 'key_off' }}</mat-icon>
+                  <div>
+                    <strong>Certificado A1</strong>
+                    <span>
+                      {{ sistema()?.certificadoConfigurado ? 'Configurado no servidor' : 'Não configurado' }}.
+                      O arquivo e a senha ficam só no servidor e nunca passam por esta tela.
+                    </span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </section>
+        </div>
 
         @if (erros().length) {
-          <div class="cartao erro-texto" role="alert">
-            @for (e of erros(); track e) {
-              <div>{{ e }}</div>
-            }
+          <div class="erros-form" role="alert">
+            <mat-icon class="i-18">error</mat-icon>
+            <ul>
+              @for (e of erros(); track e) {
+                <li>{{ e }}</li>
+              }
+            </ul>
           </div>
         }
-        <div class="botoes">
-          <button mat-flat-button type="submit" [disabled]="salvando()">Salvar emissor</button>
+        <div class="rodape-form">
+          <button mat-flat-button type="submit" [disabled]="salvando()">Salvar</button>
         </div>
       </form>
     </div>
   `,
   styles: `
-    .pendencias {
-      background: #fff4e0;
-      border-color: #f5cf8f;
-      margin-bottom: 16px;
-      mat-icon {
-        vertical-align: middle;
-      }
-      ul {
-        margin: 6px 0 0;
-      }
-    }
-    .largo-2 {
-      grid-column: span 2;
-    }
-    .botoes {
+    .formulario {
+      padding: 8px 24px 20px;
       display: flex;
-      justify-content: flex-end;
-      margin-bottom: 24px;
+      flex-direction: column;
+      gap: 16px;
     }
-    @media (max-width: 600px) {
-      .largo-2 {
-        grid-column: auto;
+    .estado {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      li {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+      .mat-icon {
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+        margin-top: 1px;
+        color: var(--texto-3);
+        &.sim {
+          color: var(--sim);
+        }
+        &.ok {
+          color: var(--sucesso);
+        }
+      }
+      div {
+        display: flex;
+        flex-direction: column;
+      }
+      strong {
+        font-weight: 500;
+      }
+      span {
+        color: var(--texto-2);
+        font-size: 13px;
       }
     }
   `,
