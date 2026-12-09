@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -7,12 +7,13 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Api } from '../../core/api';
 import { mensagemErro } from '../../core/formato';
 import { Servico } from '../../core/modelos';
-import { CamposServico, formServico, limpar } from '../../compartilhado/formularios';
+import { ErroCampo } from '../../compartilhado/campo';
+import { CamposServico, conferirFormulario, formServico, limpar } from '../../compartilhado/formularios';
 
 /** Cadastro/edição de serviço (texto padrão da nota e parâmetros fiscais). */
 @Component({
   selector: 'app-servico-dialog',
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatIconModule, CamposServico],
+  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatIconModule, CamposServico, ErroCampo],
   template: `
     <header mat-dialog-title class="dlg-topo">
       <div class="titulos">
@@ -35,10 +36,17 @@ import { CamposServico, formServico, limpar } from '../../compartilhado/formular
             <label for="srv-nome">Nome do serviço</label>
             <input id="srv-nome" formControlName="nome" placeholder="Ex.: Monitoramento de alarme" autocomplete="off" />
             <small>Usado para escolher o serviço nas recorrências e notas avulsas. Não aparece na nota.</small>
+            <app-erro-campo [controle]="form.get('nome')" mensagem="Informe o nome do serviço." />
           </div>
         </div>
         <app-campos-servico [grupo]="$any(form.get('dados'))" [mostrarIssRetido]="false" />
-        <p class="nota-iss"><mat-icon>info</mat-icon> A retenção do ISS é definida no cadastro de cada cliente.</p>
+        <p class="nota-iss">
+          <mat-icon>info</mat-icon>
+          <span>
+            A alíquota do ISS só vai na nota quando o cliente retém o ISS, o que é marcado no cadastro de cada cliente.
+            Sem retenção, o sistema nacional usa a alíquota cadastrada pelo município.
+          </span>
+        </p>
       </form>
       @if (erros().length) {
         <div class="erros-form" role="alert">
@@ -70,7 +78,8 @@ import { CamposServico, formServico, limpar } from '../../compartilhado/formular
     }
     .nota-iss {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
+      line-height: 1.5;
       gap: 6px;
       margin: 0;
       font-size: 12px;
@@ -93,6 +102,7 @@ export class ServicoDialog implements OnInit {
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly snack = inject(MatSnackBar);
+  private readonly el = inject(ElementRef<HTMLElement>);
   protected readonly servico = signal<Servico | null>(null);
   protected readonly erros = signal<string[]>([]);
   protected readonly salvando = signal(false);
@@ -117,6 +127,10 @@ export class ServicoDialog implements OnInit {
   }
 
   protected salvar(): void {
+    if (!conferirFormulario(this.form, this.el.nativeElement)) {
+      this.erros.set(['Confira os campos destacados.']);
+      return;
+    }
     const v = this.form.getRawValue();
     this.salvando.set(true);
     this.erros.set([]);

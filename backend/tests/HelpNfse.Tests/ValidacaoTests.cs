@@ -136,6 +136,113 @@ public class ValidacaoTests(PostgresServidor servidor) : TesteComBanco(servidor)
         Assert.Contains("emissor", erro.Message);
         Assert.Equal(SituacaoNota.Pronta, (await A.NotaAsync(comp.Linhas[0].Id)).Situacao);
     }
+
+    private static DadosServico ServicoCompleto() => new()
+    {
+        Descricao = "Monitoramento", CodigoTributacaoNacional = "010701", CodigoMunicipioPrestacao = "3550308",
+        TributacaoIssqn = TributacaoIssqn.OperacaoTributavel,
+    };
+
+    private Task<ServicoDto> SalvarServicoAsync(DadosServico d) =>
+        A.Com<ServicoCatalogoServico, ServicoDto>(s => s.CriarAsync(new SalvarServicoDto($"Serviço {Guid.NewGuid():N}", d, null), default));
+
+    [Fact]
+    public async Task Cadastro_de_servico_exige_o_que_a_DPS_precisa()
+    {
+        var erro = await Assert.ThrowsAsync<ErroNegocio>(() => SalvarServicoAsync(new DadosServico { Descricao = "Monitoramento" }));
+
+        Assert.Contains("Informe o código de tributação nacional.", erro.Detalhes);
+        Assert.Contains("Informe o município de prestação (código IBGE).", erro.Detalhes);
+        Assert.Contains("Informe a tributação do ISSQN.", erro.Detalhes);
+        Assert.NotNull(await SalvarServicoAsync(ServicoCompleto()));
+    }
+
+    [Fact]
+    public async Task Cadastro_de_servico_mantem_marcadores_na_descricao()
+    {
+        var s = await SalvarServicoAsync(ServicoCompleto() with { Descricao = "Monitoramento de {mes_referencia}" });
+        Assert.Equal("Monitoramento de {mes_referencia}", s.Dados.Descricao);
+    }
+
+    [Theory]
+    [InlineData("000", null, "118023000", "Para informar IBS/CBS")]
+    [InlineData(null, "000001", "118023000", "Para informar IBS/CBS")]
+    [InlineData("000", "000001", null, "o código NBS é obrigatório")]
+    public async Task IBS_CBS_e_tudo_ou_nada_e_exige_NBS(string? cst, string? cClassTrib, string? nbs, string mensagem)
+    {
+        var erro = await Assert.ThrowsAsync<ErroNegocio>(() => SalvarServicoAsync(ServicoCompleto() with
+        {
+            CstIbsCbs = cst, ClassificacaoTributariaIbsCbs = cClassTrib, CodigoNbs = nbs,
+        }));
+        Assert.Contains(erro.Detalhes, e => e.Contains(mensagem));
+    }
+
+    [Fact]
+    public async Task IBS_CBS_em_branco_ou_completo_e_aceito()
+    {
+        Assert.NotNull(await SalvarServicoAsync(ServicoCompleto()));
+        var completo = await SalvarServicoAsync(ServicoCompleto() with
+        {
+            CodigoNbs = "1.1802.30.00", CstIbsCbs = "000", ClassificacaoTributariaIbsCbs = "000001", IndicadorOperacaoIbsCbs = "030101",
+        });
+        Assert.Equal("118023000", completo.Dados.CodigoNbs);
+    }
+
+    [Theory]
+    [InlineData("12345678", null, null, "Código NBS deve ter 9 dígitos.")]
+    [InlineData(null, "1234", null, "Código de tributação municipal deve ter 3 dígitos.")]
+    [InlineData(null, null, 5.01, "Alíquota do ISS deve estar entre 0 e 5% (E0595).")]
+    public async Task Formatos_dos_codigos_do_servico(string? nbs, string? cTribMun, double? aliquota, string mensagem)
+    {
+        var erro = await Assert.ThrowsAsync<ErroNegocio>(() => SalvarServicoAsync(ServicoCompleto() with
+        {
+            CodigoNbs = nbs, CodigoTributacaoMunicipal = cTribMun, AliquotaIss = (decimal?)aliquota,
+        }));
+        Assert.Contains(mensagem, erro.Detalhes);
+    }
+
+    [Fact]
+    public async Task Cliente_que_retem_ISS_exige_aliquota_para_ficar_pronta()
+    {
+        var cliente = await A.CriarClienteAsync("Retém", issRetido: true);
+        var servico = await A.CriarServicoAsync();
+        await A.CriarRecorrenciaAsync(cliente.Id, servico.Id);
+        var comp = await A.AbrirAsync();
+        var id = comp.Linhas[0].Id;
+        await A.DefinirValorAsync(id, 10m);
+
+        var r = await A.MarcarProntasAsync(id);
+
+        Assert.Contains("Este cliente retém o ISS: informe a alíquota do ISS (E0621).", r.Itens[0].Erros);
+    }
+
+    [Fact]
+    public async Task Linha_com_tributacao_do_ISSQN_nao_informada_nao_fica_pronta()
+    {
+        await A.CriarRecorrenciaAsync("A");
+        var comp = await A.AbrirAsync();
+        var id = comp.Linhas[0].Id;
+        await A.DefinirValorAsync(id, 10m);
+        await using (var db = A.NovoDb())
+        {
+            // Simula serviço cadastrado antes da regra, copiado para a linha.
+            await db.Database.ExecuteSqlAsync($"UPDATE notas SET servico_tributacao_issqn = 'NaoInformado'");
+        }
+
+        var r = await A.MarcarProntasAsync(id);
+
+        Assert.Contains("Informe a tributação do ISSQN.", r.Itens[0].Erros);
+    }
+
+    [Fact]
+    public async Task Telefone_e_documento_sao_gravados_sem_pontuacao()
+    {
+        var c = await A.Com<ClienteServico, ClienteDto>(s => s.CriarAsync(new SalvarClienteDto(
+            new DadosTomador { Documento = "11.222.333/0001-81", Nome = "Pontuado", Telefone = "(11) 98765-4321" }, false, null, null), default));
+
+        Assert.Equal("11222333000181", c.Dados.Documento);
+        Assert.Equal("11987654321", c.Dados.Telefone);
+    }
 }
 
 public class DocumentoFiscalTests

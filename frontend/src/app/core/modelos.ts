@@ -117,6 +117,13 @@ export interface Sessao {
   email: string | null;
 }
 
+export interface Municipio {
+  codigo: string;
+  encontrado: boolean;
+  nome: string | null;
+  uf: string | null;
+}
+
 export interface Emissor {
   configurado: boolean;
   razaoSocial: string;

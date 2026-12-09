@@ -81,7 +81,7 @@ Acesso de desenvolvimento: `admin@exemplo.local` / `troque-esta-senha-local` (so
 
 ## Testes automatizados
 
-Backend: 118 testes, a maioria de integração com PostgreSQL real, com um banco novo por teste:
+Backend: 131 testes, a maioria de integração com PostgreSQL real, com um banco novo por teste:
 
 ```bash
 HELPNFSE_TEST_PG="Host=localhost;Username=helpnfse;Password=dev-local-only;Database=postgres" dotnet test backend/tests/HelpNfse.Tests
@@ -94,14 +94,14 @@ precisa de permissão `CREATEDB`.
 |---|---|
 | Abertura do mês | abrir duas vezes e concorrentemente não duplica; reabrir inclui só recorrências novas; linhas nascem pendentes e sem valor; mês de referência do serviço e marcadores da descrição |
 | Histórico | alterar recorrência/emissor não altera linhas nem DPS emitidas; desativar preserva histórico; nota emitida é imutável |
-| Validação | sem valor, documento inválido e campo variável não revisado impedem "pronta"; lote misto marca só as válidas; editar uma pronta volta para pendente |
+| Validação | sem valor, documento inválido e campo variável não revisado impedem "pronta"; lote misto marca só as válidas; editar uma pronta volta para pendente; serviço sem código nacional, município ou tributação do ISSQN é recusado no cadastro; IBS/CBS é tudo ou nada e exige NBS; cliente que retém ISS exige alíquota |
 | Concorrência | clique repetido (mesma chave) devolve o mesmo lote; pedidos concorrentes não duplicam trabalhos; 4 workers em paralelo enviam cada nota uma única vez; índice único de trabalho ativo |
 | Recuperação | queda do worker após o envio é reconciliada por consulta, sem reenvio; bloqueio expirado é assumido por outro worker; resultado registrado por worker que perdeu o bloqueio não gera reenvio |
 | Resultado incerto e reenvio | timeout com emissão é confirmado por consulta; timeout sem emissão vai para Erro após consulta fora da janela mínima e o reenvio manual usa o mesmo número de DPS; consulta indisponível nunca reenvia; falha temporária vai para Erro sem reenvio automático; rejeição corrigida preservando tentativas; modo opcional de reenvio automático |
 | Documentos | DANFSe (NT 008) lido de NFS-e fictícia validada no XSD oficial, em página única mesmo com textos no tamanho máximo; ZIP do mês com DANFSe e XML; nota sem XML listada à parte |
 | Acesso | dados, PDF, XML e ZIP exigem autenticação; login exige token antiforgery; não há cadastro público |
 
-Frontend (conversão e formatação de valores em reais):
+Frontend: 23 testes (valores em reais, variáveis do texto, downloads e máscaras de CPF/CNPJ, telefone, CEP e códigos):
 
 ```bash
 cd frontend && npx ng test --watch=false

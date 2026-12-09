@@ -68,3 +68,18 @@ Antes de marcar como pronta, abra a linha → *Cenário de simulação*:
    prévia mostra "OUTUBRO", por exemplo.
 3. Salve o serviço, crie uma recorrência com ele e abra o mês: a descrição da linha já vem com o mês do serviço
    preenchido. Troque o "Mês do serviço" na nota e veja o texto mudar.
+
+### Campos formatados e obrigatórios
+
+4. Em **Clientes → Novo cliente**, cole `CNPJ: 11.222.333/0001-81` no CPF ou CNPJ: o campo fica com
+   `11.222.333/0001-81`. Digite um CPF só com números e ele é formatado enquanto você digita. Um documento com
+   dígito errado mostra "Informe um CPF ou CNPJ válido." ao sair do campo.
+5. Cole `+55 11 98765-4321` no telefone: fica `(11) 98765-4321`. No endereço, o CEP é formatado e, ao digitar o
+   código IBGE, aparece o nome do município, e município e UF vazios são preenchidos.
+6. Em **Serviços → Novo serviço**, clique em **Salvar** sem preencher: aparecem as mensagens no nome, na descrição,
+   no código de tributação nacional, no município da prestação e na tributação do ISSQN. "Não informado" não é
+   mais aceito.
+7. Abra **IBS e CBS**, preencha só o CST e salve: a seção abre com "Para enviar IBS/CBS, preencha o CST, a
+   classificação e o código NBS, ou deixe tudo em branco." Apague o CST e salve: o serviço é aceito sem IBS/CBS.
+8. Marque **Retém o ISS** em um cliente cuja recorrência usa um serviço sem alíquota e tente marcar a linha como
+   pronta: "Este cliente retém o ISS: informe a alíquota do ISS (E0621)."

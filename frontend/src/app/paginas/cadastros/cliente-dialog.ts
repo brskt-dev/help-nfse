@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -9,7 +9,7 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
 import { mensagemErro } from '../../core/formato';
 import { Cliente } from '../../core/modelos';
-import { CamposTomador, formTomador, limpar } from '../../compartilhado/formularios';
+import { CamposTomador, conferirFormulario, formTomador, limpar } from '../../compartilhado/formularios';
 
 /** Cadastro/edição de cliente. Fecha devolvendo o cliente salvo. */
 @Component({
@@ -28,7 +28,10 @@ import { CamposTomador, formTomador, limpar } from '../../compartilhado/formular
         <app-campos-tomador [grupo]="$any(form.get('dados'))" />
         <div class="opcao">
           <mat-checkbox formControlName="issRetido">Retém o ISS</mat-checkbox>
-          <small>Marque quando o cliente é substituto tributário e recolhe o ISS no lugar do prestador.</small>
+          <small>
+            Marque quando o cliente é substituto tributário e recolhe o ISS no lugar do prestador. Nesse caso, o serviço
+            da nota precisa ter a alíquota do ISS.
+          </small>
         </div>
         <div class="campo">
           <label for="cli-obs">Observações internas <span class="opcional">opcional</span></label>
@@ -131,6 +134,7 @@ export class ClienteDialog implements OnInit {
   private readonly api = inject(Api);
   private readonly fb = inject(FormBuilder);
   private readonly snack = inject(MatSnackBar);
+  private readonly el = inject(ElementRef<HTMLElement>);
   protected readonly cliente = signal<Cliente | null>(null);
   protected readonly erros = signal<string[]>([]);
   protected readonly salvando = signal(false);
@@ -151,6 +155,10 @@ export class ClienteDialog implements OnInit {
   }
 
   protected salvar(): void {
+    if (!conferirFormulario(this.form, this.el.nativeElement)) {
+      this.erros.set(['Confira os campos destacados.']);
+      return;
+    }
     const v = this.form.getRawValue();
     this.salvando.set(true);
     this.erros.set([]);

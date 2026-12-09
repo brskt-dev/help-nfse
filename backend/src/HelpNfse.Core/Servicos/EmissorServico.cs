@@ -24,7 +24,7 @@ public sealed class EmissorServico(AppDbContext db, TimeProvider relogio)
         e.Cnpj = DocumentoFiscal.Normalizar(dto.Cnpj);
         e.InscricaoMunicipal = Formatos.Limpar(dto.InscricaoMunicipal);
         e.Email = Formatos.Limpar(dto.Email);
-        e.Telefone = Formatos.Limpar(dto.Telefone);
+        e.Telefone = Formatos.Limpar(Formatos.ApenasDigitos(dto.Telefone));
         e.Endereco = Validadores.NormalizarEndereco(dto.Endereco ?? new());
         e.OpcaoSimplesNacional = dto.OpcaoSimplesNacional;
         e.RegimeApuracaoSimples = dto.RegimeApuracaoSimples;
