@@ -14,6 +14,7 @@ public sealed class ProvedorComGancho(ProvedorSimulado interno, ProvedorComGanch
     public string Nome => interno.Nome;
     public bool Simulado => interno.Simulado;
     public string GerarIdentificadorDps(PrestadorDps prestador, string serie, long numero) => interno.GerarIdentificadorDps(prestador, serie, numero);
+    public IReadOnlyList<string> VerificarConfiguracao(HelpNfse.Core.Dominio.Emissor? emissor) => interno.VerificarConfiguracao(emissor);
 
     public async Task<ResultadoEnvio> EmitirAsync(DadosDps dps, ContextoEnvio contexto, CancellationToken ct)
     {

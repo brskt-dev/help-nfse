@@ -156,7 +156,7 @@ import { CamposEndereco, formEndereco, limpar } from '../../compartilhado/formul
                   <mat-icon class="sim">science</mat-icon>
                   <div>
                     <strong>Ambiente</strong>
-                    <span>{{ sistema()?.simulacao ? 'Simulação — nenhuma nota tem validade fiscal' : sistema()?.provedor ?? '—' }}</span>
+                    <span>{{ sistema() ? (sistema()!.simulacao ? 'Simulação — nenhuma nota tem validade fiscal' : 'Homologação da NFS-e Nacional (Produção Restrita) — sem validade jurídica') : '—' }}</span>
                   </div>
                 </li>
                 <li>

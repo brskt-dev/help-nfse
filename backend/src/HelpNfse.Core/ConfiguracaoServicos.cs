@@ -2,6 +2,7 @@ using HelpNfse.Core.Configuracao;
 using HelpNfse.Core.Dados;
 using HelpNfse.Core.Emissao;
 using HelpNfse.Core.Provedores;
+using HelpNfse.Core.Provedores.NfseNacional;
 using HelpNfse.Core.Provedores.Simulacao;
 using HelpNfse.Core.Servicos;
 using Microsoft.EntityFrameworkCore;
@@ -35,17 +36,21 @@ public static class ConfiguracaoServicos
         services.Configure<OpcoesEmissao>(config.GetSection(OpcoesEmissao.Secao));
         services.Configure<OpcoesSimulacao>(config.GetSection(OpcoesSimulacao.Secao));
         services.Configure<OpcoesCertificado>(config.GetSection(OpcoesCertificado.Secao));
+        services.Configure<OpcoesNfseNacional>(config.GetSection(OpcoesNfseNacional.Secao));
         services.Configure<OpcoesDemo>(config.GetSection(OpcoesDemo.Secao));
         services.TryAddSingleton(TimeProvider.System);
 
+        // Emissão em produção não existe nesta versão: só a simulação e a Produção Restrita (homologação).
         var provedor = config.GetSection(OpcoesEmissao.Secao)["Provedor"] ?? ProvedorSimulado.NomeProvedor;
-        if (!string.Equals(provedor, ProvedorSimulado.NomeProvedor, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException(
-                $"Provedor '{provedor}' não está disponível nesta versão. Somente '{ProvedorSimulado.NomeProvedor}' é suportado; "
-                + "a integração com a NFS-e Nacional será uma etapa separada.");
-
         services.TryAddSingleton<IInterruptorProcesso, InterruptorPorExcecao>();
-        services.AddSingleton<IProvedorNfse, ProvedorSimulado>();
+        if (string.Equals(provedor, ProvedorSimulado.NomeProvedor, StringComparison.OrdinalIgnoreCase))
+            services.AddSingleton<IProvedorNfse, ProvedorSimulado>();
+        else if (string.Equals(provedor, ProvedorNfseNacional.NomeProvedor, StringComparison.OrdinalIgnoreCase))
+            services.AddSingleton<IProvedorNfse, ProvedorNfseNacional>();
+        else
+            throw new InvalidOperationException(
+                $"Provedor '{provedor}' não está disponível nesta versão. Use '{ProvedorSimulado.NomeProvedor}' ou "
+                + $"'{ProvedorNfseNacional.NomeProvedor}' (Produção Restrita, sem validade jurídica).");
 
         services.AddScoped<EmissorServico>();
         services.AddScoped<ClienteServico>();

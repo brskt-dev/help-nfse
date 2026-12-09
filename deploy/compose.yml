@@ -6,6 +6,8 @@
 # Banco: PostgreSQL compartilhado; ConnectionStrings__Default (usuário _app) e
 # ConnectionStrings__Migrations (usuário _migrator) chegam pelo env_file do banco.
 # Variáveis do app (Admin__Email, Admin__Senha, ...) chegam pelo secret APP_ENV do repositório.
+# Emissao__Provedor também vem do APP_ENV (ausente = Simulacao; NfseNacionalHomologacao = Produção Restrita,
+# que exige Certificado__ConteudoBase64 e Certificado__SenhaBase64). Não há provedor de produção nesta versão.
 name: app-helpnfse
 
 services:
@@ -34,7 +36,6 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       DOTNET_GCHeapHardLimitPercent: "0x4B"
-      Emissao__Provedor: Simulacao
       APP_VERSION: ${IMAGE_TAG}
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
@@ -79,7 +80,6 @@ services:
       - /etc/brskt/secrets/db/helpnfse.env
     environment:
       DOTNET_GCHeapHardLimitPercent: "0x4B"
-      Emissao__Provedor: Simulacao
       # Identificador estável: após reinício, o worker reconcilia imediatamente o que deixou em andamento.
       Emissao__WorkerId: helpnfse-worker
       # Na VPS compartilhada, o cenário "Interromper o worker" simula a queda com uma falha em vez de matar

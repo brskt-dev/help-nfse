@@ -44,6 +44,8 @@ public sealed class ProvedorSimulado(
     public string GerarIdentificadorDps(PrestadorDps prestador, string serie, long numero) =>
         $"SIM-{prestador.Cnpj}-{serie.PadLeft(5, '0')}-{numero:D15}";
 
+    public IReadOnlyList<string> VerificarConfiguracao(Emissor? emissor) => [];
+
     public async Task<ResultadoEnvio> EmitirAsync(DadosDps dps, ContextoEnvio contexto, CancellationToken ct)
     {
         await Latencia(ct);

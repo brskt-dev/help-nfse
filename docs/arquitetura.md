@@ -6,7 +6,7 @@
 Navegador (Angular)  ──HTTPS/cookie──►  API ASP.NET Core  ──►  PostgreSQL  ◄──  Worker .NET
                                         (serve o frontend)        (dados + fila)       │
                                                                                        ▼
-                                                                         IProvedorNfse (Simulação)
+                                                IProvedorNfse (Simulação | NFS-e Nacional homologação)
 ```
 
 - **API**: cadastros, competências, validação, registro dos pedidos de emissão, documentos. Nunca chama o
@@ -157,14 +157,16 @@ usuário autenticado em todas as rotas da API, inclusive nos downloads.
   congelados, e servido pelo endpoint autenticado. O DANFSe será gerado conforme o leiaute oficial, ou obtido
   de um serviço oficial se houver suporte confirmado (ver pendências).
 
-## Extensão: provedor real
+## Provedor real: NFS-e Nacional em homologação
 
-Implementar `IProvedorNfse` em um novo projeto (ex.: `HelpNfse.Provedores.NfseNacional`):
+`ProvedorNfseNacional` (`Emissao__Provedor=NfseNacionalHomologacao`) implementa `IProvedorNfse` contra a
+Produção Restrita, com a base e o `tpAmb=2` fixos no código:
 
-- `GerarIdentificadorDps`: formato oficial do Id da DPS;
-- `EmitirAsync`: montar o XML da DPS, assinar, enviar com mTLS e classificar a resposta com o mesmo rigor
-  (falha temporária só com certeza de não processamento);
-- `ConsultarPorDpsAsync`: consulta pela DPS/chave.
+- `GerarIdentificadorDps`: Id oficial (`DPS` + 42 posições);
+- `VerificarConfiguracao`: bloqueia o lote sem certificado, com série fora de 1–49999 ou sem município;
+- `EmitirAsync`: gera, valida no XSD, assina e envia com mTLS (`POST /nfse`). Classifica a resposta com o mesmo
+  rigor da simulação: falha temporária só com certeza de não processamento; 5xx e quedas são incertos;
+- `ConsultarPorDpsAsync`: `GET /dps/{42 números}` e `GET /nfse/{chave}`.
 
-Depois, liberar o novo valor de `Emissao__Provedor`. O restante (fila, reconciliação, histórico, interface)
-não muda.
+A fila, a reconciliação, o histórico e a interface são os mesmos da simulação. Detalhes e tabela de respostas em
+[integracao-nfse-nacional.md](integracao-nfse-nacional.md).

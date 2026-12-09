@@ -28,7 +28,9 @@ public sealed class NotaServico(AppDbContext db, TimeProvider relogio, IProvedor
             n.Tomador, n.Servico, n.CamposVariaveis, n.CamposPendentesDeRevisao, n.MesReferencia, n.Valor, anterior, n.Situacao,
             n.MotivoIgnorada, n.UltimaMensagem, CompetenciaServico.Pendencias(n), n.CenarioSimulacao, n.SerieDps,
             n.NumeroDps, n.IdentificadorDps, n.DataCompetencia, dps, n.NumeroNfse, n.ChaveAcesso, n.EmitidaEm,
-            n.EmissaoSimulada, n.Situacao == SituacaoNota.Emitida, n.XmlAutorizado is not null,
+            n.EmissaoSimulada,
+            // PDF só da simulação; o DANFSe oficial (NT 008) ainda não é gerado.
+            n.Situacao == SituacaoNota.Emitida && n.EmissaoSimulada, n.XmlAutorizado is not null,
             PodeEditar(n),
             trabalho is null ? null : new TrabalhoDto(trabalho.Id, trabalho.Status, trabalho.ProximaExecucaoEm,
                 trabalho.Execucoes, trabalho.FalhasTemporarias, trabalho.ConsultasIndisponiveis, trabalho.UltimaMensagem),

@@ -1,7 +1,8 @@
 # help-nfse
 
-> **SIMULAÇÃO — SEM VALIDADE FISCAL.** Esta versão não emite notas fiscais reais. Todas as "emissões" são
-> feitas por um provedor simulado, e os documentos gerados trazem esse aviso.
+> **SEM VALIDADE FISCAL.** Esta versão não emite notas fiscais reais. Por padrão, as "emissões" são feitas por
+> um provedor **simulado**. Opcionalmente, o envio vai para a **homologação** da NFS-e Nacional (Produção
+> Restrita), que também não tem validade jurídica. Não existe caminho para a produção.
 
 Microsistema para um prestador de serviços organizar as **NFS-e recorrentes do mês** (~60 notas): cadastrar
 recorrências, abrir o mês, preencher as variáveis (valor e campos marcados), revisar, marcar como prontas,
@@ -136,12 +137,13 @@ Roteiro completo: [docs/roteiro-de-testes.md](docs/roteiro-de-testes.md).
 | `Admin__Email`, `Admin__Senha` | acesso inicial, criado só se não houver usuário (senha com 10+ caracteres) |
 | `Admin__RedefinirSenha=true` | redefine a senha do administrador para `Admin__Senha` na inicialização; remova depois |
 | `Demo__CarregarDados` | carrega os dados fictícios em banco vazio |
-| `Emissao__Provedor` | apenas `Simulacao` nesta versão; qualquer outro valor impede a inicialização |
+| `Emissao__Provedor` | `Simulacao` (padrão) ou `NfseNacionalHomologacao` (Produção Restrita, sem validade jurídica; ver [integração](docs/integracao-nfse-nacional.md#como-ligar-a-homologação-no-servidor)). Qualquer outro valor impede a inicialização |
 | `Emissao__WorkerId` | identificador estável do worker, usado na recuperação após reinício |
 | `Emissao__ReenvioAutomatico` | `false` (padrão): reenvio manual após erro. `true`: reenvia sozinho após falha temporária e após inexistência confirmada |
 | `Emissao__*` | tempos da fila: `DuracaoBloqueio`, `TimeoutProvedor`, `JanelaMinimaReenvio`, `EsperasConsulta__N`, `EsperasFalhaTemporaria__N`, `MaxFalhasTemporarias`, `MaxConsultasIndisponiveis` |
 | `Simulacao__Latencia`, `Simulacao__PermitirInterrupcaoReal` | comportamento do simulador |
-| `Certificado__*` | preparado para a homologação (arquivo `.pfx` montado ou base64 em secret, e a senha); **não usado** nesta versão |
+| `Certificado__*` | certificado A1 para a homologação: `ConteudoBase64` (ou `CaminhoArquivo`) e `SenhaBase64` (ou `Senha`/`CaminhoArquivoSenha`). Só por secret do servidor; `tools/configurar-homologacao.ps1` grava no `APP_ENV` |
+| `NfseNacional__AlgoritmoAssinatura` | `Sha1` (padrão, o documentado) ou `Sha256` |
 
 Nenhum segredo fica no repositório: `.env` e arquivos de certificado são ignorados pelo Git.
 

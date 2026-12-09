@@ -3,9 +3,8 @@ using HelpNfse.Core.Dominio;
 namespace HelpNfse.Core.Provedores;
 
 /// <summary>
-/// Contrato de integração com o serviço de emissão de NFS-e.
-/// Nesta entrega existe apenas o provedor simulado. A integração com a NFS-e Nacional (Produção Restrita)
-/// será um novo provedor implementando este contrato, após consulta à documentação oficial.
+/// Contrato de integração com o serviço de emissão de NFS-e. Implementações: o provedor simulado e a NFS-e Nacional
+/// restrita à Produção Restrita (homologação). Não há provedor de produção nesta versão.
 /// </summary>
 public interface IProvedorNfse
 {
@@ -20,6 +19,9 @@ public interface IProvedorNfse
     /// pois é usado para consultar/reconciliar emissões com resultado incerto.
     /// </summary>
     string GerarIdentificadorDps(PrestadorDps prestador, string serie, long numero);
+
+    /// <summary>Impedimentos de configuração que bloqueiam a emissão antes de criar o lote (lista vazia = pronto).</summary>
+    IReadOnlyList<string> VerificarConfiguracao(Emissor? emissor);
 
     /// <summary>
     /// Envia a DPS. Implementações devem distinguir com cuidado:

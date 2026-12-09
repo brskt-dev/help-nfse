@@ -43,48 +43,112 @@ está marcado como **a confirmar** e só será implementado depois de visto no S
 - **Assinatura:** XMLDSig *enveloped* sobre `infDPS` (Reference `#Id`), transforms enveloped + C14N, `KeyInfo` só com `X509Certificate`. Fonte: MI 6.1.4.
 - **DANFSe:** a API oficial do ADN foi **suspensa em 03/08/2026**. O PDF deve ser gerado localmente pelo leiaute da NT 008 v1.02, com QR Code para a consulta pública e, em homologação, "NFS-e SEM VALIDADE JURÍDICA".
 
+## Contrato da API (Swagger oficial da Produção Restrita)
+
+Baixado com mTLS em 09/12/2026 de `https://sefin.producaorestrita.nfse.gov.br/SefinNacional/swagger/docs/v1`
+(Swagger 2.0, "API NFS-e - Sefin Nacional"). Cópia em `docs/referencias/sefin-producao-restrita-swagger-v1.json`.
+
+- **Base:** `https://sefin.producaorestrita.nfse.gov.br/SefinNacional` (`host` + `basePath`). O caminho
+  `.../API/SefinNacional` também responde igual, mas o sistema usa o do Swagger.
+- **`POST /nfse`** — corpo `{ "dpsXmlGZipB64": "<DPS assinada, GZip, Base64>" }`.
+  - **201:** `tipoAmbiente`, `versaoAplicativo`, `dataHoraProcessamento`, `idDps`, `chaveAcesso`, `nfseXmlGZipB64` e
+    `alertas[]` (`codigo`, `descricao`, `complemento`).
+  - **400** (regra de negócio), **403** (certificado da transmissão inválido) e **500** (falha no processamento):
+    `{ tipoAmbiente, versaoAplicativo, dataHoraProcessamento, idDPS, erros: [{ codigo, descricao, complemento }] }`.
+- **`GET /dps/{id}`** — **200** `{ idDps, chaveAcesso, ... }`; **400** Id inválido; **404** NFS-e não gerada.
+  Erros no formato `{ tipoAmbiente, versaoAplicativo, dataHoraProcessamento, erro: { codigo, descricao, complemento } }`.
+- **`HEAD /dps/{id}`** — 200, 400 ou 404, sem corpo.
+- **`GET /nfse/{chaveAcesso}`** — chave de 50 posições. **200** `{ chaveAcesso, nfseXmlGZipB64, ... }`;
+  400, 401, 403 (consulta não permitida para o usuário) ou 404.
+- **Eventos** (cancelamento etc., ainda não usados): `POST /nfse/{chave}/eventos` com
+  `{ "pedidoRegistroEventoXmlGZipB64": "..." }` e `GET /nfse/{chave}/eventos/{tipoEvento}/{numSeqEvento}`.
+- `/decisao-judicial/nfse` existe, mas não se aplica. `/DANFSe` e `/ParametrosMunicipais` respondem que foram movidos
+  para o ADN (`/danfse` e `/parametrizacao`).
+- O Swagger informa TLS 1.0 a 1.2 com autenticação mútua, JSON, XML 1.0 em UTF-8, certificado ICP-Brasil A1 ou A3
+  com "Autenticação Cliente", XMLDSIG e GZip em Base64.
+
 ## Visto em teste real (09/12/2026)
 
 Resultado do `tools/diagnostico-nfse.ps1` com o certificado A1 do usuário, em Produção Restrita, só com leituras:
 
 - **mTLS funciona:** o certificado foi aceito (nenhum erro E1200 a E1209). Sem certificado, o servidor responde
   403 já na documentação.
-- **As duas bases respondem** igual: `https://sefin.producaorestrita.nfse.gov.br/SefinNacional` (usada pela própria
-  página de documentação) e `.../API/SefinNacional`.
-- **Especificação da Sefin:** a página oficial de documentação carrega o OpenAPI de
-  `https://sefin.producaorestrita.nfse.gov.br/SefinNacional/swagger/docs/v1` (exige mTLS). A primeira versão do
-  script não reconheceu esse endereço; a segunda o baixa direto.
-- **Formato de erro** (HTTP 400, `application/json`):
-  ```json
-  { "tipoAmbiente": 2, "dataHoraProcessamento": "2026-12-09T09:47:29-03:00",
-    "erro": { "codigo": "E2400", "descricao": "Identificador mal formado. O ID da DPS deve conter 42 números." } }
-  ```
-- **E2400** em `GET /dps/{id}` com município `0000000` no Id (`DPS` + 42 dígitos). Falta saber se a recusa vem
-  do município inexistente ou se a rota espera o Id sem o prefixo `DPS`; a segunda versão do script testa as
-  duas formas com um município válido, em GET e HEAD.
+- **Id na rota `/dps/{id}`: só os 42 números, sem o literal `DPS`.**
+  - Com o prefixo, a resposta é **400 / E2400** ("Identificador mal formado. O ID da DPS deve conter 42 números"),
+    mesmo com município válido.
+  - Sem o prefixo, uma DPS inexistente responde **404 / E2404** ("Não foi gerada uma NFS-e com o identificador de
+    DPS informado"). O `HEAD` dá os mesmos 400/404, sem corpo.
+  - No XML, o atributo `Id` continua com o prefixo `DPS` (45 posições), como manda o XSD.
+- **Formato de erro** igual ao do Swagger. Detalhe: na resposta 404 veio `tipoAmbiente: 0`.
 - **ADN Contribuintes** (`https://adn.producaorestrita.nfse.gov.br/contribuintes/swagger/v1/swagger.json`, OpenAPI
   3.0.1): é a API de **distribuição**, não de emissão. Rotas: `GET /DFe/{NSU}`, `GET /DFe/PrimeiroNSU/{data}` e
   `GET /NFSe/{ChaveAcesso}/Eventos`. Não entra no envio nem na reconciliação.
 - **Documentação do DANFSe no ADN:** 404, coerente com a suspensão da API.
 
-## Implementado (sem envio)
+## Implementado
 
 - `GeradorXmlDps`: XML 1.01 a partir dos dados congelados da nota.
 - `AssinadorDps`: assinatura com algoritmo configurável. O SHA-1 é o padrão documentado; o SHA-256 está pronto para teste.
 - `ValidadorEsquemaDps`: validação contra o XSD oficial embutido.
 - `CodificacaoDps`: GZip/Base64.
 - `CarregadorCertificado`: lê o .pfx de arquivo montado ou de Base64 em secret; a senha vem de arquivo ou variável; nunca é registrada em log.
-- **Na interface**, aba Documento da nota → "Validar no leiaute nacional": gera o XML da DPS e mostra as regras e o resultado do XSD, sem assinar e sem enviar.
-- **Testes:** o XML completo e o assinado passam no XSD oficial, a assinatura confere (SHA-1 e SHA-256) e é invalidada por qualquer alteração, e as regras E0010, E0015, E0322, E0621 e E0712 são verificadas.
+- **`ProvedorNfseNacional`** (`Emissao__Provedor=NfseNacionalHomologacao`): envio e consulta reais, **só na Produção
+  Restrita**. A base e o `tpAmb = 2` são fixos no código; não existe configuração que aponte para a produção.
+  - **Envio:** gera o XML, valida no XSD, assina e faz `POST /nfse` com o certificado do servidor (mTLS).
+  - **Respostas do envio:**
 
-## A confirmar antes de ligar o envio
+    | Resposta | Resultado na fila |
+    |---|---|
+    | 201 | **Autorizada**; guarda a chave, o número (`nNFSe`) e o XML da NFS-e |
+    | 400/403 com E0014 | **Duplicidade**: consulta antes de qualquer outra ação |
+    | Outros 4xx | **Rejeitada**, com os códigos e descrições da Sefin |
+    | 408 ou 429 | **Falha temporária**: nada foi emitido |
+    | 5xx, queda no meio da resposta ou tempo esgotado | **Incerto**: consulta antes de qualquer reenvio |
+    | Sem conexão (DNS, TCP, TLS) | **Falha temporária**: a requisição não chegou à Sefin |
+    | Regra local, XSD ou certificado ausente | Recusada **sem enviar nada** |
 
-1. **Contrato JSON do `POST /nfse`:** nome do campo com a DPS, campos da resposta (chave, XML da NFS-e, alertas), estrutura de erros e códigos HTTP. Esses dados estão no Swagger da Sefin, que exige mTLS. O script `tools/diagnostico-nfse.ps1` baixa o Swagger com o certificado, na máquina do usuário.
-2. **Base das chamadas:** as duas respondem (ver acima); a definitiva sai do campo de servidores do Swagger.
-3. **Respostas de `GET /dps/{id}` e `HEAD /dps/{id}`:** formato do Id na rota (com ou sem `DPS`), resposta
-   quando a DPS existe ou não, e se a E0014 devolve a chave. O formato de erro já foi visto.
-4. **Algoritmo de assinatura aceito no 1.01:** SHA-1, que é o documentado, ou SHA-256.
-5. **IBS/CBS para Simples Nacional em competências a partir de 01/10/2026.** A FAQ diz que é obrigatório só a partir de 2027; a E0855 não faz exceção.
-6. **Totais de tributos:** valor do `pTotTribSN`, a confirmar com o contador.
-7. **Tolerância de relógio do `dhEmi`** e versão mínima de TLS.
-8. **Se a Produção Restrita usa os cadastros reais** de CNPJ, CNC e Simples.
+  - **Reconciliação:** `GET /dps/{42 números}`.
+    - 404 significa não emitida.
+    - 200 traz a chave; em seguida, `GET /nfse/{chave}` busca o XML.
+    - 400, 5xx e falhas de rede ficam como **consulta indisponível**, que nunca libera reenvio.
+  - **Bloqueios antes do lote:** certificado não configurado, série fora de 1 a 49999 (E0010) e município do emissor
+    ausente.
+  - **Logs:** só registram o Id da DPS, códigos HTTP e códigos de erro. Nunca o XML, os dados do tomador, o
+    certificado ou a senha.
+- **Na interface:**
+  - A faixa do topo muda para "HOMOLOGAÇÃO NFS-e NACIONAL — SEM VALIDADE JURÍDICA", em outra cor.
+  - O cenário de simulação some.
+  - As notas emitidas oferecem o XML da NFS-e. O PDF (DANFSe da NT 008) ainda não é gerado.
+- **Aba Documento da nota → "Validar no leiaute nacional":** gera o XML da DPS e mostra as regras e o resultado
+  do XSD, sem assinar e sem enviar.
+- **Testes:**
+  - XML: o completo e o assinado passam no XSD oficial; a assinatura confere (SHA-1 e SHA-256) e é invalidada por
+    qualquer alteração; as regras E0010, E0015, E0322, E0621 e E0712 são verificadas.
+  - Provedor (`ProvedorNfseNacionalTests`), contra uma Sefin falsa no contrato do Swagger: o corpo enviado, a rota
+    de 42 números e cada linha da tabela acima.
+
+## Como ligar a homologação no servidor
+
+1. Na máquina do dono, rode `tools/configurar-homologacao.ps1 -Pfx <arquivo.pfx>`. O script:
+   - confere a senha e a validade do certificado localmente;
+   - grava no secret `APP_ENV` as chaves `Emissao__Provedor=NfseNacionalHomologacao`,
+     `Certificado__ConteudoBase64` e `Certificado__SenhaBase64`.
+
+   A senha vai em Base64 porque o arquivo de variáveis do Compose interpretaria `$`, `#` e aspas. O certificado e a
+   senha não passam por chat nem pelo repositório. As chaves que já estão na VPS (`Admin__*`, `Demo__*`) continuam lá,
+   porque o `env-set` mescla.
+2. Aplique com `gh workflow run ops.yml -f command=env-sync`, que grava as variáveis e recria os serviços.
+3. Em **Emissor**, configure o CNPJ do certificado e o município (código IBGE). A série deve estar entre 1 e 49999.
+4. Emita **uma** nota de teste com valor baixo e acompanhe a aba *Tentativas*.
+
+Para voltar à simulação: `tools/configurar-homologacao.ps1 -VoltarParaSimulacao` e `env-sync`. O certificado continua
+na VPS até um `env-unset` de cada chave `Certificado__*`.
+
+## A confirmar no primeiro envio real
+
+1. **Algoritmo de assinatura aceito no 1.01:** SHA-1, que é o documentado, ou SHA-256 (`NfseNacional__AlgoritmoAssinatura`).
+2. **IBS/CBS para Simples Nacional em competências a partir de 01/10/2026.** A FAQ diz que é obrigatório só a partir de 2027; a E0855 não faz exceção.
+3. **Totais de tributos:** valor do `pTotTribSN`, a confirmar com o contador.
+4. **Tolerância de relógio do `dhEmi`.** O sistema envia a hora atual do servidor.
+5. **Se a Produção Restrita usa os cadastros reais** de CNPJ, CNC e Simples.
+6. **Se a E0014 vem em 400** e se a resposta de duplicidade traz a chave. O sistema não depende disso: consulta por `GET /dps/{id}`.

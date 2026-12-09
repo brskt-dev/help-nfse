@@ -263,6 +263,7 @@ export interface Linha {
   emitidaEm: string | null;
   tentativas: number;
   versao: number;
+  emissaoSimulada: boolean;
 }
 
 export interface CompetenciaResumo {

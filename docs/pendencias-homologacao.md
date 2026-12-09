@@ -41,32 +41,30 @@ notas técnicas e a documentação das APIs. Não usar endpoints de memória e n
     portal;
   - confirmar se um número rejeitado pode ser reutilizado. O sistema reutiliza o mesmo número da nota em
     reenvios.
-- [ ] **Envio**: endpoint de Produção Restrita, compactação/codificação do XML, formato da resposta de
-      sucesso e de rejeição, e códigos de erro.
-- [ ] **Duplicidade**: como o serviço responde a uma DPS já processada (mapear para `JaProcessada`).
-- [ ] **Consulta para reconciliação**: como consultar a NFS-e a partir do identificador da DPS. Mapear
-      "não encontrada" e "indisponível" sem ambiguidade.
-- [ ] **Classificação de falhas**: quais respostas e erros de rede garantem "não processado"
-      (`FalhaTemporaria`) e quais devem ser tratados como incertos.
+- [x] **Envio**: endpoint de Produção Restrita, compactação/codificação do XML, formato da resposta de
+      sucesso e de rejeição, e códigos de erro (Swagger oficial, 09/12/2026).
+- [x] **Duplicidade**: E0014 vira `JaProcessada`, que consulta antes de qualquer outra ação.
+- [x] **Consulta para reconciliação**: `GET /dps/{42 números}` (404 = não emitida) e `GET /nfse/{chave}`.
+- [x] **Classificação de falhas**: só falhas de conexão, 408 e 429 são "não processado"; 5xx e quedas são
+      incertos (ver a tabela em [integracao-nfse-nacional.md](integracao-nfse-nacional.md)).
 - [ ] **Data de competência**: limites (ex.: não pode ser futura). A regra "último dia do mês" pode gerar data
       futura se a emissão ocorrer antes do fim do mês.
-- [ ] **XML autorizado**: onde obtê-lo após a emissão, para guardar em `notas.xml_autorizado`.
+- [x] **XML autorizado**: vem em `nfseXmlGZipB64` no envio e na consulta; fica em `notas.xml_autorizado`.
 - [ ] **DANFSe**: o leiaute oficial é o **DANFSe v2.0**, com QR Code. Verificar se há serviço oficial
       para obter o PDF; se não houver, gerar conforme o leiaute. Não presumir endpoint de PDF.
 - [ ] Limites de requisição e janelas de manutenção, para ajustar esperas e o tamanho do bloqueio.
 
 ## 3. Ajustes técnicos previstos
 
-- [ ] Novo projeto `HelpNfse.Provedores.NfseNacional` implementando `IProvedorNfse`.
-- [ ] Carregamento do certificado: `Certificado__CaminhoArquivo` (arquivo montado) ou
+- [x] `ProvedorNfseNacional` (no `HelpNfse.Core`) implementando `IProvedorNfse`.
+- [x] Carregamento do certificado: `Certificado__CaminhoArquivo` (arquivo montado) ou
       `Certificado__ConteudoBase64`, com a senha em `Certificado__Senha` ou `Certificado__CaminhoArquivoSenha`.
       Na VPS, combinar com a sessão de infraestrutura como entregar o arquivo como secret (o contrato só
       permite montagens em `/opt/brskt/apps/helpnfse/data/`) ou usar o `APP_ENV`. Nunca registrar a senha em
       log.
-- [ ] O worker precisará da rede `egress` (já prevista no `deploy/compose.yml`).
-- [ ] Liberar `Emissao__Provedor=ProducaoRestrita` somente após a validação; manter "Simulacao" como padrão.
-- [ ] Trocar o aviso permanente da interface conforme o ambiente (Produção Restrita também não tem validade
-      fiscal).
+- [x] O worker usa a rede `egress` do `deploy/compose.yml`.
+- [x] `Emissao__Provedor=NfseNacionalHomologacao` liberado; "Simulacao" continua o padrão.
+- [x] Aviso permanente da interface conforme o ambiente ("HOMOLOGAÇÃO NFS-e NACIONAL — SEM VALIDADE JURÍDICA").
 - [ ] Ajustar os tempos (`JanelaMinimaReenvio`, `EsperasConsulta`, `TimeoutProvedor`) conforme o
       comportamento real do serviço.
 - [ ] Revisar a licença do QuestPDF para o porte do cliente (Community: receita bruta anual < US$ 1 milhão).

@@ -132,7 +132,7 @@ public sealed class CompetenciaServico(AppDbContext db, TimeProvider relogio)
             n.Tomador.Nome, n.Tomador.Documento, n.Servico.Descricao, n.MesReferencia, n.Valor,
             n.RecorrenciaId is { } r2 && anteriores.TryGetValue(r2, out var va) ? va : null,
             n.Situacao, n.UltimaMensagem, Pendencias(n), n.CamposVariaveis, n.CamposPendentesDeRevisao,
-            n.CenarioSimulacao, n.NumeroNfse, n.EmitidaEm, tentativas.GetValueOrDefault(n.Id), n.Versao)).ToList();
+            n.CenarioSimulacao, n.NumeroNfse, n.EmitidaEm, tentativas.GetValueOrDefault(n.Id), n.Versao, n.EmissaoSimulada)).ToList();
 
         var resumo = notas.GroupBy(n => n.Situacao)
             .Select(g => new ResumoSituacaoDto(g.Key, g.Count(), g.Sum(n => n.Valor ?? 0)))

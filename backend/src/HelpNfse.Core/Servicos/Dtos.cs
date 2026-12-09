@@ -121,7 +121,8 @@ public sealed record LinhaDto(
     string? NumeroNfse,
     DateTimeOffset? EmitidaEm,
     int Tentativas,
-    uint Versao);
+    uint Versao,
+    bool EmissaoSimulada);
 
 public sealed record CompetenciaDto(
     int Ano,
@@ -242,3 +243,4 @@ public sealed record StatusWorkerDto(string WorkerId, DateTimeOffset IniciadoEm,
 public sealed record SistemaDto(
     string Provedor, bool Simulacao, string Aviso, bool CertificadoConfigurado, List<StatusWorkerDto> Workers,
     int TrabalhosPendentes, string Versao);
+public sealed record AmbienteDto(bool Simulacao, string Aviso);
