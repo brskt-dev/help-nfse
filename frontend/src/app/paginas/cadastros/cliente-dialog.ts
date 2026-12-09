@@ -3,8 +3,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
@@ -15,49 +14,115 @@ import { CamposTomador, formTomador, limpar } from '../../compartilhado/formular
 /** Cadastro/edição de cliente. Fecha devolvendo o cliente salvo. */
 @Component({
   selector: 'app-cliente-dialog',
-  imports: [ReactiveFormsModule, RouterLink, MatDialogModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatInputModule, CamposTomador],
+  imports: [ReactiveFormsModule, RouterLink, MatDialogModule, MatButtonModule, MatCheckboxModule, MatIconModule, CamposTomador],
   template: `
-    <h2 mat-dialog-title>{{ data.id ? 'Cliente' : 'Novo cliente' }}</h2>
+    <header mat-dialog-title class="dlg-topo">
+      <div class="titulos">
+        <h2>{{ data.id ? 'Editar cliente' : 'Novo cliente' }}</h2>
+        <p>Alterações valem a partir do próximo mês aberto; notas já geradas não mudam.</p>
+      </div>
+      <button mat-icon-button mat-dialog-close class="fechar" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+    </header>
     <mat-dialog-content>
-      <form [formGroup]="form" id="form-cliente" (ngSubmit)="salvar()">
+      <form [formGroup]="form" id="form-cliente" (ngSubmit)="salvar()" class="formulario">
         <app-campos-tomador [grupo]="$any(form.get('dados'))" />
-        <div class="linha-extra">
-          <mat-checkbox formControlName="issRetido">Este cliente retém o ISS (substituto tributário)</mat-checkbox>
-          <span class="selo-confirmar">confirmar</span>
+        <div class="opcao">
+          <mat-checkbox formControlName="issRetido">Retém o ISS</mat-checkbox>
+          <small>Marque quando o cliente é substituto tributário e recolhe o ISS no lugar do prestador.</small>
         </div>
-        <mat-form-field style="width: 100%">
-          <mat-label>Observações internas</mat-label>
-          <textarea matInput formControlName="observacoes" rows="2"></textarea>
-        </mat-form-field>
+        <div class="campo">
+          <label for="cli-obs">Observações internas <span class="opcional">opcional</span></label>
+          <textarea id="cli-obs" formControlName="observacoes" rows="2"></textarea>
+        </div>
       </form>
+
       @if (cliente(); as c) {
-        <h3>Recorrências deste cliente</h3>
-        @for (r of c.recorrencias; track r.id) {
-          <a class="rec" [routerLink]="['/recorrencias', r.id]" mat-dialog-close>
-            {{ r.identificacao }} <span class="suave pequeno">{{ r.servicoNome }}{{ r.ativa ? '' : ' · inativa' }}</span>
-          </a>
-        } @empty {
-          <p class="suave pequeno">Nenhuma recorrência ainda.</p>
-        }
-        <p class="pequeno suave">Alterações no cliente valem para os próximos meses; meses já abertos e notas emitidas não mudam.</p>
+        <section class="recorrencias">
+          <h3>Recorrências</h3>
+          @for (r of c.recorrencias; track r.id) {
+            <a class="rec" [routerLink]="['/recorrencias', r.id]" mat-dialog-close>
+              <mat-icon>event_repeat</mat-icon>
+              <span class="nome">{{ r.identificacao }}</span>
+              <span class="fraco">{{ r.servicoNome }}{{ r.ativa ? '' : ' · inativa' }}</span>
+              <mat-icon class="seta">chevron_right</mat-icon>
+            </a>
+          } @empty {
+            <p class="fraco">Nenhuma recorrência para este cliente.</p>
+          }
+        </section>
       }
-      @for (e of erros(); track e) {
-        <div class="erro-texto pequeno">{{ e }}</div>
+
+      @if (erros().length) {
+        <div class="erros-form" role="alert">
+          <mat-icon class="i-18">error</mat-icon>
+          <ul>
+            @for (e of erros(); track e) {
+              <li>{{ e }}</li>
+            }
+          </ul>
+        </div>
       }
     </mat-dialog-content>
-    <mat-dialog-actions align="end">
+    <mat-dialog-actions>
       @if (cliente(); as c) {
-        <button mat-button (click)="alternarAtivo(c)" class="esq">{{ c.ativo ? 'Desativar' : 'Reativar' }}</button>
+        <button mat-button class="esquerda" type="button" (click)="alternarAtivo(c)">
+          <mat-icon>{{ c.ativo ? 'block' : 'restart_alt' }}</mat-icon>
+          {{ c.ativo ? 'Desativar' : 'Reativar' }}
+        </button>
       }
-      <button mat-button mat-dialog-close>Cancelar</button>
+      <button mat-stroked-button mat-dialog-close type="button">Cancelar</button>
       <button mat-flat-button type="submit" form="form-cliente" [disabled]="salvando()">Salvar</button>
     </mat-dialog-actions>
   `,
   styles: `
-    .linha-extra { display: flex; align-items: center; margin: 12px 0; }
-    h3 { font-size: 15px; margin: 16px 0 6px; }
-    .rec { display: block; padding: 4px 0; color: #0b4f9c; text-decoration: none; }
-    .esq { margin-right: auto; }
+    .formulario {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .recorrencias {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--borda);
+      h3 {
+        font-size: 13px;
+        font-weight: 600;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 0;
+        font-size: 13px;
+      }
+    }
+    .rec {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      margin: 0 -10px;
+      border-radius: 8px;
+      color: inherit;
+      text-decoration: none;
+      font-size: 13px;
+      &:hover {
+        background: var(--fundo-2);
+      }
+      .mat-icon {
+        font-size: 18px;
+        width: 18px;
+        height: 18px;
+        color: var(--texto-3);
+      }
+      .nome {
+        font-weight: 500;
+      }
+      .seta {
+        margin-left: auto;
+      }
+    }
+    .erros-form {
+      margin-top: 16px;
+    }
   `,
 })
 export class ClienteDialog implements OnInit {

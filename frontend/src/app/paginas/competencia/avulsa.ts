@@ -2,96 +2,107 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { Api } from '../../core/api';
 import { deslocarMes, documento, mensagemErro, opcoesMesReferencia, textoParaValor } from '../../core/formato';
 import { CenarioSimulacao, ClienteResumo, ServicoResumo } from '../../core/modelos';
 import { CENARIOS } from '../../core/rotulos';
 import { ClienteDialog } from '../cadastros/cliente-dialog';
 import { ServicoDialog } from '../cadastros/servico-dialog';
+import { TextoVariavel } from '../../compartilhado/texto-variavel';
+import { MesAno } from '../../core/variaveis';
 
 /** Nota avulsa: escolhe cliente e serviço do cadastro; nada precisa ser redigitado. */
 @Component({
   selector: 'app-avulsa',
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatIconModule, TextoVariavel],
   template: `
-    <h2 mat-dialog-title>Nota avulsa — emissão {{ data.rotulo }}</h2>
+    <header mat-dialog-title class="dlg-topo">
+      <div class="titulos">
+        <h2>Nota avulsa</h2>
+        <p>Nota única, só em {{ data.rotulo }}. Entra como pendente.</p>
+      </div>
+      <button mat-icon-button mat-dialog-close class="fechar" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+    </header>
     <mat-dialog-content>
-      <p class="suave pequeno">Nota sem recorrência, apenas neste mês de emissão. Nasce como Pendente.</p>
-      <form [formGroup]="form" id="form-avulsa" (ngSubmit)="salvar()">
-        <div class="escolha">
-          <mat-form-field>
-            <mat-label>Cliente</mat-label>
-            <mat-select formControlName="clienteId">
-              @for (c of clientes(); track c.id) {
-                <mat-option [value]="c.id">{{ c.nome }} — {{ doc(c.documento) }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <button mat-stroked-button type="button" (click)="novoCliente()"><mat-icon>person_add</mat-icon> Novo</button>
+      <form [formGroup]="form" id="form-avulsa" (ngSubmit)="salvar()" class="grade">
+        <div class="campo c-6">
+          <div class="rotulo-linha">
+            <label for="av-cliente">Cliente</label>
+            <button type="button" class="acao-rotulo" (click)="novoCliente()"><mat-icon>add</mat-icon> Novo</button>
+          </div>
+          <select id="av-cliente" formControlName="clienteId">
+            <option [ngValue]="null" disabled>Selecione o cliente</option>
+            @for (c of clientes(); track c.id) {
+              <option [ngValue]="c.id">{{ c.nome }} — {{ doc(c.documento) }}</option>
+            }
+          </select>
         </div>
-        <div class="escolha">
-          <mat-form-field>
-            <mat-label>Serviço</mat-label>
-            <mat-select formControlName="servicoCatalogoId">
-              @for (s of servicos(); track s.id) {
-                <mat-option [value]="s.id">{{ s.nome }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <button mat-stroked-button type="button" (click)="novoServico()"><mat-icon>add</mat-icon> Novo</button>
+        <div class="campo c-6">
+          <div class="rotulo-linha">
+            <label for="av-servico">Serviço</label>
+            <button type="button" class="acao-rotulo" (click)="novoServico()"><mat-icon>add</mat-icon> Novo</button>
+          </div>
+          <select id="av-servico" formControlName="servicoCatalogoId">
+            <option [ngValue]="null" disabled>Selecione o serviço</option>
+            @for (s of servicos(); track s.id) {
+              <option [ngValue]="s.id">{{ s.nome }}</option>
+            }
+          </select>
         </div>
-        <div class="grade-form">
-          <mat-form-field class="largo">
-            <mat-label>Descrição (opcional)</mat-label>
-            <textarea matInput formControlName="descricao" rows="2" [placeholder]="servicoEscolhido()?.descricao ?? ''"></textarea>
-            <mat-hint>Vazio: usa a descrição padrão do serviço</mat-hint>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Valor (R$)</mat-label>
-            <input matInput formControlName="valor" inputmode="decimal" placeholder="0,00" />
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Mês de referência do serviço</mat-label>
-            <mat-select formControlName="mesReferencia">
-              @for (o of opcoesMes; track o.valor) {
-                <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>Cenário de simulação</mat-label>
-            <mat-select formControlName="cenarioSimulacao">
-              @for (c of cenarios; track c.valor) {
-                <mat-option [value]="c.valor">{{ c.rotulo }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+        <div class="campo c-4">
+          <label for="av-valor">Valor</label>
+          <span class="com-prefixo">
+            <span class="prefixo">R$</span>
+            <input id="av-valor" formControlName="valor" inputmode="decimal" placeholder="0,00" class="nums" />
+          </span>
         </div>
+        <div class="campo c-4">
+          <label for="av-ref">Mês do serviço</label>
+          <select id="av-ref" formControlName="mesReferencia">
+            @for (o of opcoesMes; track o.valor) {
+              <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo c-4">
+          <label for="av-cenario">Cenário de simulação</label>
+          <select id="av-cenario" formControlName="cenarioSimulacao">
+            @for (c of cenarios; track c.valor) {
+              <option [ngValue]="c.valor">{{ c.rotulo }}</option>
+            }
+          </select>
+        </div>
+        <app-texto-variavel
+          [controle]="form.get('descricao')"
+          rotulo="Descrição própria"
+          [opcional]="true"
+          [linhas]="2"
+          [placeholder]="servicoEscolhido()?.descricao ?? 'Usa a descrição do serviço'"
+          [emissao]="emissao"
+          [referencia]="referencia()"
+          [mostrarDica]="false"
+        />
       </form>
-      @for (e of erros(); track e) {
-        <div class="erro-texto pequeno">{{ e }}</div>
+      @if (erros().length) {
+        <div class="erros-form" role="alert">
+          <mat-icon class="i-18">error</mat-icon>
+          <ul>
+            @for (e of erros(); track e) {
+              <li>{{ e }}</li>
+            }
+          </ul>
+        </div>
       }
     </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cancelar</button>
-      <button mat-flat-button type="submit" form="form-avulsa" [disabled]="salvando()">Adicionar</button>
+    <mat-dialog-actions>
+      <button mat-stroked-button mat-dialog-close type="button">Cancelar</button>
+      <button mat-flat-button type="submit" form="form-avulsa" [disabled]="salvando()">Adicionar nota</button>
     </mat-dialog-actions>
   `,
   styles: `
-    .escolha {
-      display: flex;
-      gap: 8px;
-      align-items: flex-start;
-      mat-form-field {
-        flex: 1;
-      }
-      button {
-        margin-top: 8px;
-      }
+    .erros-form {
+      margin-top: 16px;
     }
   `,
 })
@@ -118,10 +129,17 @@ export class AvulsaDialog implements OnInit {
     mesReferencia: [`${this.mesAnterior.ano}-${String(this.mesAnterior.mes).padStart(2, '0')}-01`],
   });
   private readonly servicoId = signal<number | null>(null);
+  protected readonly emissao: MesAno = { ano: this.data.ano, mes: this.data.mes };
+  private readonly refIso = signal(this.form.controls.mesReferencia.value ?? '');
+  protected readonly referencia = computed<MesAno>(() => {
+    const [ano, mes] = this.refIso().split('-').map(Number);
+    return { ano, mes };
+  });
   protected readonly servicoEscolhido = computed(() => this.servicos().find((s) => s.id === this.servicoId()));
 
   constructor() {
     this.form.controls.servicoCatalogoId.valueChanges.subscribe((v) => this.servicoId.set(v));
+    this.form.controls.mesReferencia.valueChanges.subscribe((v) => this.refIso.set(v ?? ''));
   }
 
   ngOnInit(): void {
@@ -131,7 +149,7 @@ export class AvulsaDialog implements OnInit {
 
   protected novoCliente(): void {
     this.dialog
-      .open(ClienteDialog, { data: { id: null }, width: '760px', maxWidth: '100vw', autoFocus: false })
+      .open(ClienteDialog, { data: { id: null }, width: '760px', autoFocus: false })
       .afterClosed()
       .subscribe((c) => {
         if (!c) return;
@@ -144,7 +162,7 @@ export class AvulsaDialog implements OnInit {
 
   protected novoServico(): void {
     this.dialog
-      .open(ServicoDialog, { data: { id: null }, width: '860px', maxWidth: '100vw', autoFocus: false })
+      .open(ServicoDialog, { data: { id: null }, width: '820px', autoFocus: false })
       .afterClosed()
       .subscribe((s) => {
         if (!s) return;

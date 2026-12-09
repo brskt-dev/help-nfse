@@ -11,89 +11,66 @@ import { ROTULO_SITUACAO } from '../../core/rotulos';
   selector: 'app-historico',
   imports: [RouterLink, MatIconModule, MatProgressBarModule],
   template: `
-    <div class="conteudo">
-      <div class="titulo-pagina">
-        <h1>Histórico por mês de emissão</h1>
-      </div>
-      <p class="suave">
-        Os meses abaixo são meses de emissão (quando as notas saíram). Abra um mês para consultar os dados usados em cada nota, as tentativas de emissão, as mensagens de rejeição e os
-        documentos. Desativar uma recorrência não apaga o seu histórico.
-      </p>
-      @if (carregando()) {
-        <mat-progress-bar mode="indeterminate" />
-      }
-      <div class="cartao lista">
-        @for (c of lista(); track c.id) {
-          <a class="item" [routerLink]="['/competencias', c.ano, c.mes]">
-            <div class="mes">
-              <strong>{{ rotulo(c.ano, c.mes) }}</strong>
-              <span class="suave pequeno">{{ c.quantidade }} linha(s)</span>
-            </div>
-            <div class="chips">
-              @for (r of c.resumo; track r.situacao) {
-                <span class="situacao s-{{ r.situacao }}">{{ rotuloSituacao[r.situacao] }}: {{ r.quantidade }}</span>
-              }
-            </div>
-            <div class="total">
-              <span class="suave pequeno">Emitido</span>
-              <strong>{{ brl(c.totalEmitido) }}</strong>
-            </div>
-            <mat-icon class="suave">chevron_right</mat-icon>
-          </a>
-        } @empty {
-          @if (!carregando()) {
-            <p class="suave vazio">Nenhum mês aberto ainda.</p>
-          }
+    <div class="pagina">
+      <header class="cabecalho-pagina">
+        <div class="titulos">
+          <h1>Histórico</h1>
+          <p class="subtitulo">Meses de emissão já abertos. Abra um mês para ver as notas, tentativas e documentos.</p>
+        </div>
+      </header>
+      <div class="cartao">
+        @if (carregando()) {
+          <mat-progress-bar mode="indeterminate" />
+        }
+        @if (lista().length) {
+          <div class="tabela-wrap">
+            <table class="tabela">
+              <thead>
+                <tr>
+                  <th>Mês de emissão</th>
+                  <th class="num">Notas</th>
+                  <th>Situação</th>
+                  <th class="num">Total emitido</th>
+                  <th class="fim"><span class="cdk-visually-hidden">Abrir</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (c of lista(); track c.id) {
+                  <tr class="clicavel">
+                    <td><a class="link-linha" [routerLink]="['/competencias', c.ano, c.mes]">{{ rotulo(c.ano, c.mes) }}</a></td>
+                    <td class="num">{{ c.quantidade }}</td>
+                    <td>
+                      <div class="chips">
+                        @for (r of c.resumo; track r.situacao) {
+                          <span class="situacao s-{{ r.situacao }}">{{ rotuloSituacao[r.situacao] }} · {{ r.quantidade }}</span>
+                        }
+                      </div>
+                    </td>
+                    <td class="num"><strong>{{ brl(c.totalEmitido) }}</strong></td>
+                    <td class="fim"><mat-icon class="i-20">chevron_right</mat-icon></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else if (!carregando()) {
+          <div class="estado-vazio">
+            <span class="icone"><mat-icon>history</mat-icon></span>
+            <h3>Nenhum mês aberto ainda</h3>
+            <p>Os meses aparecem aqui depois de abertos na tela de notas do mês.</p>
+          </div>
         }
       </div>
     </div>
   `,
   styles: `
-    .lista {
-      padding: 0;
-    }
-    .item {
-      display: grid;
-      grid-template-columns: 200px 1fr 160px 24px;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 14px;
-      border-bottom: 1px solid #eceff3;
-      color: inherit;
-      text-decoration: none;
-      &:hover {
-        background: #f7f9fc;
-      }
-    }
-    .mes {
-      display: grid;
-      strong {
-        text-transform: capitalize;
-      }
-    }
     .chips {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       flex-wrap: wrap;
     }
-    .total {
-      display: grid;
-      text-align: right;
-    }
-    .vazio {
-      padding: 16px;
-    }
-    @media (max-width: 700px) {
-      .item {
-        grid-template-columns: 1fr auto;
-      }
-      .chips {
-        grid-column: 1 / -1;
-        grid-row: 2;
-      }
-      mat-icon {
-        display: none;
-      }
+    strong {
+      font-weight: 500;
     }
   `,
 })

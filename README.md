@@ -107,11 +107,11 @@ cd frontend && npx ng test --watch=false
 
 ## Como testar a simulação
 
-Na tela do mês, cada linha tem um **cenário de simulação** (em "Detalhes" ou no menu da linha → "Editar campos
-variáveis"). O padrão é *Sucesso*. Os cenários são determinísticos.
+Na tela do mês, cada linha tem um **cenário de simulação** (clique no nome do tomador ou use o menu da linha →
+"Editar campos do mês"). O padrão é *Sucesso*. Os cenários são determinísticos.
 
 **Reenvio é manual:** nenhuma nota com erro é reenviada automaticamente. Para tentar de novo, corrija o que for
-preciso, use "Preparar reenvio (marcar como pronta)" e "Emitir notas prontas". As **consultas** de
+preciso, use "Preparar reenvio" no menu da linha e depois "Emitir prontas". As **consultas** de
 reconciliação de resultados incertos continuam automáticas, porque não reenviam nada.
 
 | Cenário | O que acontece |

@@ -3,220 +3,267 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
-import { brl, documento, mensagemErro, mesAnoIso, mesCurto } from '../../core/formato';
+import { brl, competenciaAtual, deslocarMes, documento, mensagemErro, mesAnoIso, mesCurto } from '../../core/formato';
 import { OPCOES_REFERENCIA } from '../../core/rotulos';
 import { camposParaTexto, ClienteResumo, Recorrencia, ReferenciaServico, ServicoResumo, temCampo } from '../../core/modelos';
 import { SituacaoBadge } from '../../compartilhado/situacao';
+import { TextoVariavel } from '../../compartilhado/texto-variavel';
 import { ClienteDialog } from '../cadastros/cliente-dialog';
 import { ServicoDialog } from '../cadastros/servico-dialog';
 
 /** Recorrência = cliente + serviço (escolhidos do cadastro) + o que muda por mês. */
 @Component({
   selector: 'app-recorrencia-form',
-  imports: [
-    ReactiveFormsModule,
-    RouterLink,
-    MatButtonModule,
-    MatCheckboxModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatSelectModule,
-    SituacaoBadge,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatIconModule, SituacaoBadge, TextoVariavel],
   template: `
-    <div class="conteudo">
-      <div class="titulo-pagina">
-        <a mat-icon-button routerLink="/recorrencias" aria-label="Voltar"><mat-icon>arrow_back</mat-icon></a>
-        <h1>{{ id() ? 'Recorrência' : 'Nova recorrência' }}</h1>
+    <div class="pagina estreita">
+      <a class="voltar" routerLink="/recorrencias"><mat-icon class="i-18">arrow_back</mat-icon> Recorrências</a>
+      <header class="cabecalho-pagina">
+        <div class="titulos">
+          <h1>
+            {{ id() ? (rec()?.identificacao ?? 'Recorrência') : 'Nova recorrência' }}
+            @if (rec(); as r) {
+              <span class="situacao" [class.s-Emitida]="r.ativa" [class.s-Ignorada]="!r.ativa">{{ r.ativa ? 'Ativa' : 'Inativa' }}</span>
+            }
+          </h1>
+          <p class="subtitulo">Gera uma linha por mês de emissão. O valor é preenchido a cada mês.</p>
+        </div>
         @if (rec(); as r) {
-          <span class="situacao" [class.s-Emitida]="r.ativa" [class.s-Ignorada]="!r.ativa">{{ r.ativa ? 'Ativa' : 'Inativa' }}</span>
+          <div class="acoes">
+            <button mat-stroked-button (click)="alternarAtiva(r)">
+              <mat-icon>{{ r.ativa ? 'pause_circle' : 'play_circle' }}</mat-icon> {{ r.ativa ? 'Desativar' : 'Reativar' }}
+            </button>
+          </div>
         }
-        <span class="espaco"></span>
+      </header>
+
+      <div class="pilha">
+        <form class="cartao formulario" [formGroup]="form" (ngSubmit)="salvar()">
+          <div class="secoes">
+            <section class="secao-form">
+              <div class="sobre">
+                <h2><mat-icon>handshake</mat-icon> Cliente e serviço</h2>
+                <p>Quem recebe a nota e o que foi prestado. Os dados vêm dos cadastros.</p>
+              </div>
+              <div class="corpo grade">
+                <div class="campo">
+                  <div class="rotulo-linha">
+                    <label for="rec-cliente">Cliente</label>
+                    <button type="button" class="acao-rotulo" (click)="novoCliente()"><mat-icon>add</mat-icon> Novo cliente</button>
+                  </div>
+                  <select id="rec-cliente" formControlName="clienteId">
+                    <option [ngValue]="null" disabled>Selecione o cliente</option>
+                    @for (c of clientes(); track c.id) {
+                      <option [ngValue]="c.id">{{ c.nome }} — {{ doc(c.documento) }}{{ c.issRetido ? ' · retém ISS' : '' }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="campo">
+                  <div class="rotulo-linha">
+                    <label for="rec-servico">Serviço</label>
+                    <button type="button" class="acao-rotulo" (click)="novoServico()"><mat-icon>add</mat-icon> Novo serviço</button>
+                  </div>
+                  <select id="rec-servico" formControlName="servicoCatalogoId">
+                    <option [ngValue]="null" disabled>Selecione o serviço</option>
+                    @for (s of servicos(); track s.id) {
+                      <option [ngValue]="s.id">{{ s.nome }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <section class="secao-form">
+              <div class="sobre">
+                <h2><mat-icon>notes</mat-icon> Texto da nota</h2>
+                <p>Vazio usa o texto do serviço. Preencha só se esta recorrência precisar de um texto diferente.</p>
+              </div>
+              <div class="corpo grade">
+                <app-texto-variavel
+                  [controle]="form.get('descricaoPersonalizada')"
+                  rotulo="Descrição própria"
+                  [opcional]="true"
+                  [linhas]="3"
+                  [placeholder]="servicoEscolhido()?.descricao ?? 'Usa a descrição do serviço'"
+                  [emissao]="emissaoExemplo"
+                  [referencia]="referenciaExemplo()"
+                />
+                <app-texto-variavel
+                  [controle]="form.get('informacoesComplementaresPersonalizadas')"
+                  rotulo="Informações complementares próprias"
+                  [opcional]="true"
+                  [linhas]="2"
+                  [mostrarDica]="false"
+                  [emissao]="emissaoExemplo"
+                  [referencia]="referenciaExemplo()"
+                />
+              </div>
+            </section>
+
+            <section class="secao-form">
+              <div class="sobre">
+                <h2><mat-icon>calendar_month</mat-icon> Mês a mês</h2>
+                <p>Qual mês de serviço cada nota cobre e o que precisa ser revisado antes de emitir.</p>
+              </div>
+              <div class="corpo grade">
+                <div class="campo c-6">
+                  <label for="rec-referencia">Mês do serviço prestado</label>
+                  <select id="rec-referencia" formControlName="referenciaServico">
+                    @for (o of opcoesReferencia; track o.valor) {
+                      <option [ngValue]="o.valor">{{ o.rotulo }}</option>
+                    }
+                  </select>
+                  <small>Pode ser ajustado em cada linha do mês.</small>
+                </div>
+                <fieldset class="revisar" [formGroup]="variaveis">
+                  <legend>Revisar todo mês</legend>
+                  <small>A linha só pode ser marcada como pronta depois que estes campos forem revisados.</small>
+                  <div class="checks">
+                    <mat-checkbox [checked]="true" [disabled]="true">Valor</mat-checkbox>
+                    <mat-checkbox formControlName="Descricao">Descrição</mat-checkbox>
+                    <mat-checkbox formControlName="InformacoesComplementares">Informações complementares</mat-checkbox>
+                  </div>
+                </fieldset>
+              </div>
+            </section>
+
+            <section class="secao-form">
+              <div class="sobre">
+                <h2><mat-icon>lock</mat-icon> Uso interno</h2>
+                <p>Não aparece na nota.</p>
+              </div>
+              <div class="corpo grade">
+                <div class="campo">
+                  <label for="rec-identificacao">Identificação <span class="opcional">opcional</span></label>
+                  <input id="rec-identificacao" formControlName="identificacao" [placeholder]="identificacaoSugerida()" />
+                  <small>Nome da linha na lista do mês. Vazio usa “{{ identificacaoSugerida() }}”.</small>
+                </div>
+                <div class="campo">
+                  <label for="rec-obs">Observações <span class="opcional">opcional</span></label>
+                  <textarea id="rec-obs" formControlName="observacoes" rows="2"></textarea>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          @if (erros().length) {
+            <div class="erros-form" role="alert">
+              <mat-icon class="i-18">error</mat-icon>
+              <ul>
+                @for (e of erros(); track e) {
+                  <li>{{ e }}</li>
+                }
+              </ul>
+            </div>
+          }
+          <div class="rodape-form">
+            <span class="nota">Alterações não mudam meses já abertos nem notas emitidas.</span>
+            <a mat-stroked-button routerLink="/recorrencias">Cancelar</a>
+            <button mat-flat-button type="submit" [disabled]="salvando()">Salvar</button>
+          </div>
+        </form>
+
         @if (rec(); as r) {
-          <button mat-stroked-button (click)="alternarAtiva(r)">
-            <mat-icon>{{ r.ativa ? 'pause_circle' : 'play_circle' }}</mat-icon> {{ r.ativa ? 'Desativar' : 'Reativar' }}
-          </button>
+          <section class="cartao">
+            <div class="cabecalho-cartao">
+              <div class="titulos">
+                <h2>Dados dos próximos meses</h2>
+                <p>Copiados para cada linha quando o mês é aberto.</p>
+              </div>
+            </div>
+            <div class="corpo-cartao">
+              <dl class="definicoes">
+                <dt>Tomador</dt>
+                <dd>{{ r.tomador.nome }} · <span class="nums">{{ doc(r.tomador.documento) }}</span></dd>
+                <dt>Descrição</dt>
+                <dd class="pre">{{ r.servico.descricao }}</dd>
+                <dt>Códigos</dt>
+                <dd>
+                  Nacional {{ r.servico.codigoTributacaoNacional || '—' }} · NBS {{ r.servico.codigoNbs || '—' }} · ISS
+                  {{ r.servico.issRetido ? 'retido' : 'não retido' }}
+                </dd>
+              </dl>
+            </div>
+          </section>
+
+          <section class="cartao">
+            <div class="cabecalho-cartao">
+              <div class="titulos">
+                <h2>Histórico</h2>
+                <p>Uma linha por mês de emissão.</p>
+              </div>
+            </div>
+            @if (r.historico.length) {
+              <div class="tabela-wrap">
+                <table class="tabela">
+                  <thead>
+                    <tr>
+                      <th>Emissão</th>
+                      <th>Serviço</th>
+                      <th class="num">Valor</th>
+                      <th>Situação</th>
+                      <th>NFS-e</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (h of r.historico; track h.notaId) {
+                      <tr class="clicavel">
+                        <td><a class="link-linha nums" [routerLink]="['/competencias', h.ano, h.mes]">{{ mesCurto(h.ano, h.mes) }}</a></td>
+                        <td class="secundario">{{ mesAno(h.mesReferencia) }}</td>
+                        <td class="num">{{ brl(h.valor) }}</td>
+                        <td><app-situacao [situacao]="h.situacao" /></td>
+                        <td class="secundario nums">{{ h.numeroNfse ?? '—' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            } @else {
+              <p class="corpo-cartao suave" style="margin: 0">Ainda não há linhas geradas para esta recorrência.</p>
+            }
+          </section>
         }
       </div>
-
-      <form [formGroup]="form" (ngSubmit)="salvar()">
-        <fieldset class="secao">
-          <legend>Cliente e serviço</legend>
-          <div class="escolha">
-            <mat-form-field>
-              <mat-label>Cliente</mat-label>
-              <mat-select formControlName="clienteId">
-                @for (c of clientes(); track c.id) {
-                  <mat-option [value]="c.id">{{ c.nome }} — {{ doc(c.documento) }}{{ c.issRetido ? ' (retém ISS)' : '' }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <button mat-stroked-button type="button" (click)="novoCliente()"><mat-icon>person_add</mat-icon> Novo cliente</button>
-          </div>
-          <div class="escolha">
-            <mat-form-field>
-              <mat-label>Serviço</mat-label>
-              <mat-select formControlName="servicoCatalogoId">
-                @for (s of servicos(); track s.id) {
-                  <mat-option [value]="s.id">{{ s.nome }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <button mat-stroked-button type="button" (click)="novoServico()"><mat-icon>add</mat-icon> Novo serviço</button>
-          </div>
-          @if (servicoEscolhido(); as s) {
-            <p class="pequeno suave">Descrição padrão do serviço: <em>{{ s.descricao }}</em></p>
-          }
-          <div class="grade-form">
-            <mat-form-field class="largo">
-              <mat-label>Descrição própria desta recorrência (opcional)</mat-label>
-              <textarea matInput formControlName="descricaoPersonalizada" rows="2"
-                placeholder="Deixe vazio para usar a descrição padrão do serviço"></textarea>
-              <mat-hint>Aceita marcadores, ex.: MÊS DE REFERÊNCIA {{ '{MES_REFERENCIA}' }}</mat-hint>
-            </mat-form-field>
-            <mat-form-field class="largo">
-              <mat-label>Informações complementares próprias (opcional)</mat-label>
-              <textarea matInput formControlName="informacoesComplementaresPersonalizadas" rows="2"></textarea>
-            </mat-form-field>
-            <mat-form-field class="largo">
-              <mat-label>Identificação interna (opcional)</mat-label>
-              <input matInput formControlName="identificacao" [placeholder]="identificacaoSugerida()" />
-              <mat-hint>Vazio: "{{ identificacaoSugerida() }}"</mat-hint>
-            </mat-form-field>
-          </div>
-        </fieldset>
-        <fieldset class="secao">
-          <legend>Mês do serviço e campos variáveis</legend>
-          <div class="grade-form">
-            <mat-form-field>
-              <mat-label>Mês de referência do serviço</mat-label>
-              <mat-select formControlName="referenciaServico">
-                @for (o of opcoesReferencia; track o.valor) {
-                  <mat-option [value]="o.valor">{{ o.rotulo }}</mat-option>
-                }
-              </mat-select>
-              <mat-hint>Padrão das linhas; cada linha pode ser ajustada no mês de emissão</mat-hint>
-            </mat-form-field>
-          </div>
-          <p class="pequeno suave">
-            O <strong>valor</strong> é sempre preenchido a cada mês. Marque também os campos que devem ser revisados e podem
-            mudar mês a mês: a linha só poderá ser marcada como pronta depois da revisão.
-          </p>
-          <div class="checks" [formGroup]="variaveis">
-            <mat-checkbox [checked]="true" [disabled]="true">Valor (sempre)</mat-checkbox>
-            <mat-checkbox formControlName="Descricao">Descrição do serviço</mat-checkbox>
-            <mat-checkbox formControlName="InformacoesComplementares">Informações complementares</mat-checkbox>
-          </div>
-        </fieldset>
-        <fieldset class="secao">
-          <legend>Observações internas</legend>
-          <mat-form-field style="width: 100%">
-            <textarea matInput formControlName="observacoes" rows="2"></textarea>
-          </mat-form-field>
-        </fieldset>
-        @if (erros().length) {
-          <div class="cartao erro-texto" role="alert">
-            @for (e of erros(); track e) {
-              <div>{{ e }}</div>
-            }
-          </div>
-        }
-        <div class="botoes">
-          <p class="pequeno suave">Alterações aqui não modificam meses já abertos nem notas emitidas.</p>
-          <span class="espaco"></span>
-          <a mat-button routerLink="/recorrencias">Cancelar</a>
-          <button mat-flat-button type="submit" [disabled]="salvando()">Salvar</button>
-        </div>
-      </form>
-
-      @if (rec(); as r) {
-        <fieldset class="secao">
-          <legend>Dados que serão usados nos próximos meses</legend>
-          <dl class="dados">
-            <dt>Tomador</dt>
-            <dd>{{ r.tomador.nome }} — {{ doc(r.tomador.documento) }}</dd>
-            <dt>Descrição</dt>
-            <dd>{{ r.servico.descricao }}</dd>
-            <dt>Códigos</dt>
-            <dd>cTribNac {{ r.servico.codigoTributacaoNacional || '—' }} · NBS {{ r.servico.codigoNbs || '—' }} · ISS {{ r.servico.issRetido ? 'retido' : 'não retido' }}</dd>
-          </dl>
-        </fieldset>
-        <fieldset class="secao">
-          <legend>Histórico desta recorrência (por mês de emissão)</legend>
-          @for (h of r.historico; track h.notaId) {
-            <a class="hist" [routerLink]="['/competencias', h.ano, h.mes]">
-              <span>{{ mesCurto(h.ano, h.mes) }} <span class="suave pequeno">serviço {{ mesAno(h.mesReferencia) }}</span></span>
-              <span>{{ brl(h.valor) }}</span>
-              <app-situacao [situacao]="h.situacao" />
-              <span class="suave pequeno">{{ h.numeroNfse ?? '' }}</span>
-            </a>
-          } @empty {
-            <p class="suave">Ainda não há linhas geradas para esta recorrência.</p>
-          }
-        </fieldset>
-      }
     </div>
   `,
   styles: `
-    .escolha {
+    h1 {
       display: flex;
-      gap: 8px;
-      align-items: flex-start;
+      align-items: center;
+      gap: 10px;
       flex-wrap: wrap;
-      mat-form-field {
-        flex: 1;
-        min-width: 260px;
-      }
-      button {
-        margin-top: 8px;
-      }
     }
-    .checks {
+    .formulario {
+      padding: 8px 24px 20px;
       display: flex;
+      flex-direction: column;
       gap: 16px;
-      flex-wrap: wrap;
     }
-    .botoes {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 24px;
-      .espaco {
-        flex: 1;
-      }
-    }
-    .dados {
-      display: grid;
-      grid-template-columns: 120px 1fr;
-      gap: 4px 12px;
+    .revisar {
+      border: 0;
+      padding: 0;
       margin: 0;
-      dt {
-        color: var(--texto-suave);
+      min-width: 0;
+      legend {
+        padding: 0;
+        font-size: 13px;
+        font-weight: 500;
       }
-      dd {
-        margin: 0;
+      small {
+        display: block;
+        font-size: 12px;
+        color: var(--texto-2);
+        margin-top: 2px;
       }
-    }
-    .hist {
-      display: grid;
-      grid-template-columns: 220px 120px 180px 1fr;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 4px;
-      border-bottom: 1px solid #eceff3;
-      color: inherit;
-      text-decoration: none;
-      &:hover {
-        background: #f7f9fc;
+      .checks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 20px;
+        margin: 6px 0 0 -10px;
       }
     }
   `,
@@ -239,6 +286,7 @@ export class RecorrenciaFormPagina implements OnInit {
   protected readonly mesCurto = mesCurto;
   protected readonly mesAno = mesAnoIso;
   protected readonly opcoesReferencia = OPCOES_REFERENCIA;
+  protected readonly emissaoExemplo = competenciaAtual();
 
   protected readonly variaveis = this.fb.nonNullable.group({ Descricao: false, InformacoesComplementares: false });
   protected readonly form = this.fb.group({
@@ -252,6 +300,10 @@ export class RecorrenciaFormPagina implements OnInit {
   });
   private readonly valores = signal(this.form.getRawValue());
   protected readonly servicoEscolhido = computed(() => this.servicos().find((s) => s.id === this.valores().servicoCatalogoId));
+  protected readonly referenciaExemplo = computed(() => {
+    const e = this.emissaoExemplo;
+    return this.valores().referenciaServico === 'MesmoMes' ? e : deslocarMes(e.ano, e.mes, -1);
+  });
   protected readonly identificacaoSugerida = computed(() => {
     const c = this.clientes().find((x) => x.id === this.valores().clienteId);
     const s = this.servicoEscolhido();
@@ -302,7 +354,7 @@ export class RecorrenciaFormPagina implements OnInit {
 
   protected novoCliente(): void {
     this.dialog
-      .open(ClienteDialog, { data: { id: null }, width: '760px', maxWidth: '100vw', autoFocus: false })
+      .open(ClienteDialog, { data: { id: null }, width: '760px', autoFocus: false })
       .afterClosed()
       .subscribe((c) => {
         if (!c) return;
@@ -315,7 +367,7 @@ export class RecorrenciaFormPagina implements OnInit {
 
   protected novoServico(): void {
     this.dialog
-      .open(ServicoDialog, { data: { id: null }, width: '860px', maxWidth: '100vw', autoFocus: false })
+      .open(ServicoDialog, { data: { id: null }, width: '820px', autoFocus: false })
       .afterClosed()
       .subscribe((s) => {
         if (!s) return;

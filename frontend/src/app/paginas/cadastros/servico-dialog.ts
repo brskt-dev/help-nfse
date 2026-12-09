@@ -2,46 +2,89 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Api } from '../../core/api';
 import { mensagemErro } from '../../core/formato';
 import { Servico } from '../../core/modelos';
 import { CamposServico, formServico, limpar } from '../../compartilhado/formularios';
 
-/** Cadastro/edição de serviço (descrição padrão e parâmetros fiscais). */
+/** Cadastro/edição de serviço (texto padrão da nota e parâmetros fiscais). */
 @Component({
   selector: 'app-servico-dialog',
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, CamposServico],
+  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatIconModule, CamposServico],
   template: `
-    <h2 mat-dialog-title>{{ data.id ? 'Serviço' : 'Novo serviço' }}</h2>
+    <header mat-dialog-title class="dlg-topo">
+      <div class="titulos">
+        <h2>{{ data.id ? 'Editar serviço' : 'Novo serviço' }}</h2>
+        <p>
+          @if (servico(); as s) {
+            Usado em {{ s.recorrencias }} {{ s.recorrencias === 1 ? 'recorrência ativa' : 'recorrências ativas' }}. Alterações valem a
+            partir do próximo mês aberto.
+          } @else {
+            Texto padrão da nota e códigos fiscais, reaproveitados em cada recorrência.
+          }
+        </p>
+      </div>
+      <button mat-icon-button mat-dialog-close class="fechar" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+    </header>
     <mat-dialog-content>
-      <form [formGroup]="form" id="form-servico" (ngSubmit)="salvar()">
-        <mat-form-field style="width: 100%">
-          <mat-label>Nome do serviço (para escolher nas recorrências)</mat-label>
-          <input matInput formControlName="nome" placeholder="Ex.: Monitoramento de alarme" />
-        </mat-form-field>
-        <app-campos-servico [grupo]="$any(form.get('dados'))" [mostrarMarcadores]="true" [mostrarIssRetido]="false" />
+      <form [formGroup]="form" id="form-servico" (ngSubmit)="salvar()" class="formulario">
+        <div class="grade">
+          <div class="campo">
+            <label for="srv-nome">Nome do serviço</label>
+            <input id="srv-nome" formControlName="nome" placeholder="Ex.: Monitoramento de alarme" autocomplete="off" />
+            <small>Usado para escolher o serviço nas recorrências e notas avulsas. Não aparece na nota.</small>
+          </div>
+        </div>
+        <app-campos-servico [grupo]="$any(form.get('dados'))" [mostrarIssRetido]="false" />
+        <p class="nota-iss"><mat-icon>info</mat-icon> A retenção do ISS é definida no cadastro de cada cliente.</p>
       </form>
-      <p class="pequeno suave">
-        A retenção do ISS é definida no cadastro do cliente. Cada recorrência pode ter descrição própria; sem ela, usa a
-        descrição padrão acima.
-        @if (servico(); as s) {
-          Usado em {{ s.recorrencias }} recorrência(s) ativa(s); alterações valem para os próximos meses.
-        }
-      </p>
-      @for (e of erros(); track e) {
-        <div class="erro-texto pequeno">{{ e }}</div>
+      @if (erros().length) {
+        <div class="erros-form" role="alert">
+          <mat-icon class="i-18">error</mat-icon>
+          <ul>
+            @for (e of erros(); track e) {
+              <li>{{ e }}</li>
+            }
+          </ul>
+        </div>
       }
     </mat-dialog-content>
-    <mat-dialog-actions align="end">
+    <mat-dialog-actions>
       @if (servico(); as s) {
-        <button mat-button (click)="alternarAtivo(s)" style="margin-right: auto">{{ s.ativo ? 'Desativar' : 'Reativar' }}</button>
+        <button mat-button class="esquerda" type="button" (click)="alternarAtivo(s)">
+          <mat-icon>{{ s.ativo ? 'block' : 'restart_alt' }}</mat-icon>
+          {{ s.ativo ? 'Desativar' : 'Reativar' }}
+        </button>
       }
-      <button mat-button mat-dialog-close>Cancelar</button>
+      <button mat-stroked-button mat-dialog-close type="button">Cancelar</button>
       <button mat-flat-button type="submit" form="form-servico" [disabled]="salvando()">Salvar</button>
     </mat-dialog-actions>
+  `,
+  styles: `
+    .formulario {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .nota-iss {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      font-size: 12px;
+      color: var(--texto-2);
+      .mat-icon {
+        font-size: 16px;
+        width: 16px;
+        height: 16px;
+        color: var(--texto-3);
+      }
+    }
+    .erros-form {
+      margin-top: 16px;
+    }
   `,
 })
 export class ServicoDialog implements OnInit {

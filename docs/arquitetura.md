@@ -36,7 +36,7 @@ Navegador (Angular)  ──HTTPS/cookie──►  API ASP.NET Core  ──►  P
 | `recorrencias` | identificação, tomador, serviço e parâmetros fiscais, campos variáveis, ativa/inativa |
 | `competencias` | mês aberto (ano, mês), único por mês |
 | `notas` | linha da competência: **cópia** do tomador e do serviço, valor, situação, cenário de simulação, DPS congelada (`dps_json`), resultado (número, chave, XML) |
-| `lotes_emissao` | cada confirmação de "Emitir notas prontas", com chave de idempotência única |
+| `lotes_emissao` | cada confirmação de "Emitir prontas", com chave de idempotência única |
 | `trabalhos_emissao` | fila: status, próxima execução, bloqueio (worker, prazo, token), contadores |
 | `tentativas_emissao` | histórico imutável de cada envio e consulta: resultado, mensagens, dados enviados |
 | `simulador_registros` | "memória do servidor" simulado, independente do que o worker registrou |

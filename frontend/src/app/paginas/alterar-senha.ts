@@ -2,34 +2,44 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Auth } from '../core/auth';
 import { mensagemErro } from '../core/formato';
 
 @Component({
   selector: 'app-alterar-senha',
-  imports: [FormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [FormsModule, MatDialogModule, MatButtonModule, MatIconModule],
   template: `
-    <h2 mat-dialog-title>Alterar senha</h2>
+    <header mat-dialog-title class="dlg-topo">
+      <div class="titulos"><h2>Alterar senha</h2></div>
+      <button mat-icon-button mat-dialog-close class="fechar" aria-label="Fechar"><mat-icon>close</mat-icon></button>
+    </header>
     <mat-dialog-content>
-      <form id="form-senha" (ngSubmit)="salvar()" style="display: grid; gap: 12px; padding-top: 8px">
-        <mat-form-field>
-          <mat-label>Senha atual</mat-label>
-          <input matInput type="password" name="atual" [(ngModel)]="atual" required autocomplete="current-password" />
-        </mat-form-field>
-        <mat-form-field>
-          <mat-label>Nova senha (mínimo 10 caracteres)</mat-label>
-          <input matInput type="password" name="nova" [(ngModel)]="nova" required minlength="10" autocomplete="new-password" />
-        </mat-form-field>
-        @for (e of erros(); track e) {
-          <div class="erro-texto pequeno">{{ e }}</div>
+      <form id="form-senha" (ngSubmit)="salvar()" class="grade">
+        <div class="campo">
+          <label for="senha-atual">Senha atual</label>
+          <input id="senha-atual" type="password" name="atual" [(ngModel)]="atual" required autocomplete="current-password" />
+        </div>
+        <div class="campo">
+          <label for="senha-nova">Nova senha</label>
+          <input id="senha-nova" type="password" name="nova" [(ngModel)]="nova" required minlength="10" autocomplete="new-password" />
+          <small>Mínimo de 10 caracteres.</small>
+        </div>
+        @if (erros().length) {
+          <div class="erros-form" role="alert">
+            <mat-icon class="i-18">error</mat-icon>
+            <ul>
+              @for (e of erros(); track e) {
+                <li>{{ e }}</li>
+              }
+            </ul>
+          </div>
         }
       </form>
     </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cancelar</button>
+    <mat-dialog-actions>
+      <button mat-stroked-button mat-dialog-close type="button">Cancelar</button>
       <button mat-flat-button form="form-senha" type="submit" [disabled]="salvando()">Salvar</button>
     </mat-dialog-actions>
   `,
