@@ -13,7 +13,7 @@ também tem o **mês de referência do serviço**, que pode ser outro (padrão d
 anterior ou mesmo mês) e pode ser usado na descrição com marcadores como `{MES_REFERENCIA}`.
 
 - [Arquitetura e decisões](docs/arquitetura.md)
-- [Pendências para a homologação (Produção Restrita da NFS-e Nacional)](docs/pendencias-homologacao.md)
+- [Pendências: homologação e ida para a produção](docs/pendencias-homologacao.md)
 - [Roteiro de testes manuais](docs/roteiro-de-testes.md)
 
 ## Stack
