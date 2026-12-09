@@ -20,7 +20,13 @@ public static class CompetenciaEndpoints
         g.MapPost("/{id:long}/emissao", (long id, SolicitarEmissaoDto dto, EmissaoServico s, ClaimsPrincipal user, CancellationToken ct) =>
             s.SolicitarAsync(id, dto, user.Identity?.Name, ct));
         g.MapPost("/{id:long}/avulsas", (long id, CriarAvulsaDto dto, NotaServico s, CancellationToken ct) => s.CriarAvulsaAsync(id, dto, ct));
+
+        // Lote do mês de emissão: DANFSe + XML de todas as notas emitidas, em ZIP (autenticado, como toda a API).
+        g.MapGet("/{ano:int}/{mes:int}/emitidas.zip", async (int ano, int mes, DocumentosServico s, CancellationToken ct) =>
+            Arquivo(await s.ZipDoMesAsync(ano, mes, ct)));
     }
+
+    private static IResult Arquivo(ArquivoGerado a) => Results.File(a.Conteudo, a.TipoConteudo, a.Nome);
 
     public static void MapNotaEndpoints(this RouteGroupBuilder api)
     {
@@ -47,24 +53,11 @@ public static class CompetenciaEndpoints
         g.MapPost("/restaurar", (IdsDto dto, NotaServico s, CancellationToken ct) => s.RestaurarAsync(dto.Ids, ct));
 
         // Documentos: sempre autenticados (política padrão) e gerados a partir dos dados congelados da nota.
-        g.MapGet("/{id:long}/pdf", async (long id, AppDbContext db, TimeProvider relogio, CancellationToken ct) =>
-        {
-            var n = await db.Notas.AsNoTracking().Include(x => x.Tentativas).SingleOrDefaultAsync(x => x.Id == id, ct)
-                    ?? throw ErroNegocio.NaoEncontrado("Nota");
-            var pdf = GeradorPdf.GerarSimulacao(n, n.Tentativas, relogio.GetUtcNow());
-            return Results.File(pdf, "application/pdf", $"SIMULACAO-sem-validade-fiscal-{n.NumeroNfse}.pdf");
-        });
+        // PDF: DANFSe (NT 008) gerado do XML autorizado; para notas simuladas, o PDF de simulação.
+        g.MapGet("/{id:long}/pdf", async (long id, DocumentosServico s, CancellationToken ct) => Arquivo(await s.PdfAsync(id, ct)));
         g.MapGet("/{id:long}/dps-nacional", (long id, HelpNfse.Core.Provedores.NfseNacional.PreviaDpsNacional s, CancellationToken ct) =>
             s.GerarAsync(id, ct));
-        g.MapGet("/{id:long}/xml", async (long id, AppDbContext db, CancellationToken ct) =>
-        {
-            var n = await db.Notas.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw ErroNegocio.NaoEncontrado("Nota");
-            if (n.XmlAutorizado is null)
-                throw new ErroNegocio(n.EmissaoSimulada
-                    ? "Notas simuladas não possuem XML fiscal."
-                    : "XML autorizado não disponível para esta nota.", 404);
-            return Results.File(System.Text.Encoding.UTF8.GetBytes(n.XmlAutorizado), "application/xml", $"nfse-{n.ChaveAcesso}.xml");
-        });
+        g.MapGet("/{id:long}/xml", async (long id, DocumentosServico s, CancellationToken ct) => Arquivo(await s.XmlAsync(id, ct)));
         g.MapGet("/{id:long}/tentativas/{tid:long}/dados", async (long id, long tid, AppDbContext db, CancellationToken ct) =>
         {
             var t = await db.Tentativas.AsNoTracking().SingleOrDefaultAsync(x => x.Id == tid && x.NotaId == id, ct)

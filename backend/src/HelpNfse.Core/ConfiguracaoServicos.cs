@@ -60,6 +60,7 @@ public static class ConfiguracaoServicos
         services.AddScoped<NotaServico>();
         services.AddScoped<EmissaoServico>();
         services.AddScoped<ManutencaoServico>();
+        services.AddScoped<Documentos.DocumentosServico>();
         services.AddScoped<Provedores.NfseNacional.PreviaDpsNacional>();
         services.AddSingleton<ProcessadorEmissao>();
         return services;

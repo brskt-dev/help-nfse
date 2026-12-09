@@ -264,6 +264,8 @@ export interface Linha {
   tentativas: number;
   versao: number;
   emissaoSimulada: boolean;
+  /** XML autorizado guardado: libera o XML e o PDF (DANFSe) da nota real. */
+  xmlDisponivel: boolean;
 }
 
 export interface CompetenciaResumo {

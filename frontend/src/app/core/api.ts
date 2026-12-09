@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
@@ -208,7 +208,7 @@ export class Api {
     return this.http.get<PreviaDps>(`/api/notas/${id}/dps-nacional`);
   }
   /** Download autenticado (cookie de sessão), sem expor o documento por URL pública. */
-  baixar(url: string): Observable<Blob> {
-    return this.http.get(url, { responseType: 'blob' });
+  baixar(url: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(url, { responseType: 'blob', observe: 'response' });
   }
 }

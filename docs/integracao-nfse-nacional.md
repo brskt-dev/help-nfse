@@ -41,7 +41,7 @@ está marcado como **a confirmar** e só será implementado depois de visto no S
   - E0595 e E0621: alíquota;
   - E0712: `indTotTrib` é proibido para ME/EPP.
 - **Assinatura:** XMLDSig *enveloped* sobre `infDPS` (Reference `#Id`), transforms enveloped + C14N, `KeyInfo` só com `X509Certificate`. Fonte: MI 6.1.4.
-- **DANFSe:** a API oficial do ADN foi **suspensa em 03/08/2026**. O PDF deve ser gerado localmente pelo leiaute da NT 008 v1.02, com QR Code para a consulta pública e, em homologação, "NFS-e SEM VALIDADE JURÍDICA".
+- **DANFSe:** a API oficial do ADN foi **suspensa em 03/08/2026**. O PDF é gerado localmente pelo leiaute da NT 008 v1.02, com QR Code para a consulta pública e, em homologação, "NFS-e SEM VALIDADE JURÍDICA" (ver [DANFSe](#danfse-nt-008-v102)).
 
 ## Contrato da API (Swagger oficial da Produção Restrita)
 
@@ -131,7 +131,7 @@ Resultado do `tools/diagnostico-nfse.ps1` com o certificado A1 do usuário, em P
 - **Na interface:**
   - A faixa do topo muda para "HOMOLOGAÇÃO NFS-e NACIONAL — SEM VALIDADE JURÍDICA", em outra cor.
   - O cenário de simulação some.
-  - As notas emitidas oferecem o XML da NFS-e. O PDF (DANFSe da NT 008) ainda não é gerado.
+  - As notas emitidas oferecem o PDF (DANFSe v2.0 da NT 008) e o XML da NFS-e, um a um ou num ZIP do mês.
 - **Aba Documento da nota → "Validar no leiaute nacional":** gera o XML da DPS e mostra as regras e o resultado
   do XSD, sem assinar e sem enviar.
 - **Testes:**
@@ -139,6 +139,62 @@ Resultado do `tools/diagnostico-nfse.ps1` com o certificado A1 do usuário, em P
     qualquer alteração; as regras E0010, E0015, E0322, E0621 e E0712 são verificadas.
   - Provedor (`ProvedorNfseNacionalTests`), contra uma Sefin falsa no contrato do Swagger: o corpo enviado, a rota
     de 42 números e cada linha da tabela acima.
+
+## DANFSe (NT 008 v1.02)
+
+A API de DANFSe do ADN está suspensa (ver acima). O sistema gera o PDF localmente a partir do XML autorizado
+guardado em `notas.xml_autorizado`, seguindo a NT 008 SE/CGNFS-e v1.02 e o modelo do Anexo I (DANFSe v2.0).
+
+- **Código:**
+  - `Documentos/Danfse/LeitorDanfse.cs` lê o XML e aplica as regras de cada campo.
+  - `Documentos/Danfse/GeradorDanfse.cs` desenha a página com QuestPDF.
+  - Recursos (logomarca, fontes, municípios) em `Documentos/Danfse/Recursos/`; ver o LEIAME da pasta.
+- **Formato:**
+  - Página única A4 retrato, margens de 0,2 cm, borda de 1 pt e divisórias de 0,5 pt.
+  - Cinza 5% no cabeçalho, nos títulos de bloco e nos campos "Emitente da NFS-e" e "Valor Líquido da NFS-e + IBS/CBS".
+  - Títulos de bloco em 7 pt negrito; rótulos em 6 pt (7 pt na identificação); conteúdo em 7 pt.
+- **Cabeçalho:**
+  - Logomarca oficial e "DANFSe v2.0 / Documento Auxiliar da NFS-e".
+  - Com `tpAmb = 2`, "NFS-e SEM VALIDADE JURÍDICA" em vermelho.
+  - À direita, município do emitente, ambiente gerador e tipo de ambiente.
+- **QR Code:** `https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=` + chave de acesso, com 1,8 cm (mínimo de 1,52 cm).
+- **Regras aplicadas:**
+  - Campo ausente no XML sai com "-" (nota 12).
+  - Códigos saem com a descrição oficial do XSD; municípios, com o nome da tabela do IBGE.
+  - Tomador, destinatário e intermediário ausentes viram a frase das notas 2 e 3.
+  - Linhas da tributação municipal sem nenhum dado são suprimidas (nota 5).
+  - A linha de PIS/COFINS próprios sai para competência até 2026 (nota 6).
+  - Informações complementares na ordem oficial, separadas por " | ", mais a linha fixa de totais aproximados (nota 10).
+- **Interpretações (rever se a SE/CGNFS-e publicar orientação):**
+  - **Fontes:** Liberation Sans no lugar de Arial e Microsoft Sans Serif. Tem as mesmas métricas; as fontes da
+    Microsoft não podem ser redistribuídas.
+  - **Prestador:** com `tpEmit = 1`, a DPS não traz nome nem endereço do prestador (E0121/E0128). Esses campos vêm
+    do grupo `emit` da própria NFS-e, que faz parte do XML.
+  - **Nomes do leiaute 1.02:**
+    - "Total Deduções/Reduções" usa `vCalcAjusteBCISSQN`, que substitui `vDR`, `vCalcDR` e `vCalcReeRepRes`.
+    - "Exclusões e Reduções da BC" soma `vDescIncond + (vCalcAjusteBCIBSCBS ou vCalcAjusteBCLocImoveis) + vISSQN +
+      vPIS + vCOFINS`, como na fórmula de `vBC` do XSD.
+  - **Totais aproximados:**
+    - Com `pTotTribSN` (percentual único do Simples), a linha fica "…: Simples Nacional: 6,00%".
+    - Com `indTotTrib = 0`, fica "Federais: - ; Estaduais: - ; Municipais: -".
+  - **Tamanhos de campo:** os do item 2.4.5 são sugestões. Textos livres são cortados com reticências nesses
+    tamanhos; descrições oficiais saem inteiras, quebrando linha.
+  - **ISSQN:** o bloco "Tributação Municipal" vira "OPERAÇÃO NÃO SUJEITA AO ISSQN" só quando a DPS não tem `tribMun`.
+  - **Não impressos:** o canhoto (opcional) e as marcas d'água de cancelada/substituída. O sistema não cancela nem
+    substitui notas.
+- **Sem XML autorizado** (a consulta achou a nota, mas não trouxe o XML): não há DANFSe. O app avisa e orienta a
+  consultar no Portal Nacional pela chave.
+- **Downloads** (todos autenticados):
+  - `GET /api/notas/{id}/pdf`: DANFSe, ou o PDF de simulação.
+  - `GET /api/notas/{id}/xml`: XML autorizado.
+  - `GET /api/competencias/{ano}/{mes}/emitidas.zip`: DANFSe e XML de todas as notas emitidas no mês de emissão.
+    Notas sem XML ficam listadas em `LEIA-ME.txt`.
+  - Nomes de arquivo como "NFS-e 132 - Tomador.pdf", sem acentos (alguns navegadores trocam nomes acentuados por
+    "download").
+- **Testes:**
+  - `DanfseTests`: NFS-e fictícia validada contra o `NFSe_v1.02.xsd` oficial; campos, regras e página única com
+    textos no tamanho máximo.
+  - `DocumentosTests`: PDF individual, ZIP do mês e disponibilidade dos documentos.
 
 ## Como ligar a homologação no servidor
 

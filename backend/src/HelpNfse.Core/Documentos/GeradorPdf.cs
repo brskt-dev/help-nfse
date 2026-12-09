@@ -13,7 +13,7 @@ namespace HelpNfse.Core.Documentos;
 /// <summary>
 /// Gera, sob demanda, o PDF de uma nota emitida em SIMULAÇÃO. Usa somente os dados congelados da própria nota
 /// (DPS e resultado), nunca o cadastro atual. Não é um DANFSe e não tem validade fiscal.
-/// O DANFSe real será tratado na etapa de integração, conforme o leiaute oficial.
+/// Notas reais usam o DANFSe oficial (Danfse/GeradorDanfse).
 /// </summary>
 public static class GeradorPdf
 {
@@ -29,7 +29,7 @@ public static class GeradorPdf
         if (nota.Situacao != SituacaoNota.Emitida || nota.DpsJson is null)
             throw new ErroNegocio("O documento só está disponível para notas emitidas.", 404);
         if (!nota.EmissaoSimulada)
-            throw new ErroNegocio("Documento de nota real deve ser o DANFSe oficial (não disponível nesta versão).", 404);
+            throw new ErroNegocio("Documento de nota real deve ser o DANFSe oficial.", 404);
 
         var dps = JsonSerializer.Deserialize<DadosDps>(nota.DpsJson, JsonOpcoes.Padrao)!;
         var vermelho = Color.FromHex("#B3261E");

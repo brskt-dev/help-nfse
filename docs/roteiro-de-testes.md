@@ -25,6 +25,8 @@ Pré-requisito: aplicação no ar com dados de demonstração (`docker compose u
 12. Acompanhe: as linhas passam por *Processando* e terminam em *Emitida*. A tela se atualiza sozinha. Feche o
     navegador durante o processamento e volte depois: o worker continua.
 13. Linha emitida → menu ⋯ → **Baixar PDF (simulação)**. O PDF traz a marca d'água e os dados congelados.
+    Com a homologação ligada, o menu oferece **Baixar PDF (DANFSe)** e **Baixar XML da NFS-e**. No topo do mês,
+    **Baixar emitidas (ZIP)** traz o PDF e o XML de todas as notas emitidas no mês.
 14. Tente editar uma nota emitida: não é possível.
 15. Em **Clientes**, altere o nome de um tomador já emitido. Volte à competência: a linha emitida mantém
     os dados antigos.
