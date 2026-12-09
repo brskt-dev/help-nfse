@@ -97,6 +97,10 @@ Resultado do `tools/diagnostico-nfse.ps1` com o certificado A1 do usuário, em P
   `dhProc` com fuso (`-03:00`), e o Npgsql só grava `timestamptz` em UTC. A falha deixava a tentativa aberta, e
   o worker repetia a **consulta** a cada 2 minutos, sem reenviar: a proteção contra envio duplicado funcionou.
   Corrigido: o horário da NFS-e é convertido para UTC no provedor e no processador.
+  - Depois do deploy da correção, a consulta automática gravou a nota como **Emitida**, com número e XML, sem
+    reenvio.
+  - A DPS foi assinada com o **SHA-1** (padrão) e o `dhEmi` com a hora do servidor: os dois foram aceitos.
+- **DANFSe:** o PDF gerado do XML autorizado foi conferido com a nota no portal nacional, sem diferenças.
 
 ## Implementado
 
@@ -213,11 +217,14 @@ guardado em `notas.xml_autorizado`, seguindo a NT 008 SE/CGNFS-e v1.02 e o model
 Para voltar à simulação: `tools/configurar-homologacao.ps1 -VoltarParaSimulacao` e `env-sync`. O certificado continua
 na VPS até um `env-unset` de cada chave `Certificado__*`.
 
-## A confirmar no primeiro envio real
+## Ainda a confirmar
 
-1. **Algoritmo de assinatura aceito no 1.02:** SHA-1, que é o documentado, ou SHA-256 (`NfseNacional__AlgoritmoAssinatura`).
-2. **IBS/CBS para Simples Nacional em competências a partir de 01/10/2026.** A FAQ diz que é obrigatório só a partir de 2027; a E0855 não faz exceção.
-3. **Totais de tributos:** valor do `pTotTribSN`, a confirmar com o contador.
-4. **Tolerância de relógio do `dhEmi`.** O sistema envia a hora atual do servidor.
-5. **Se a Produção Restrita usa os cadastros reais** de CNPJ, CNC e Simples.
-6. **Se a E0014 vem em 400** e se a resposta de duplicidade traz a chave. O sistema não depende disso: consulta por `GET /dps/{id}`.
+Confirmados no envio de 09/12/2026: o algoritmo de assinatura (SHA-1) e o `dhEmi` com a hora do servidor.
+
+1. **Com o contador, no setup do cliente final** (ver [pendencias-homologacao.md](pendencias-homologacao.md)):
+   - IBS/CBS para Simples Nacional em competências a partir de 01/10/2026. A FAQ diz que é obrigatório só a partir
+     de 2027; a E0855 não faz exceção.
+   - Totais de tributos: valor do `pTotTribSN`.
+2. **Se a Produção Restrita usa os cadastros reais** de CNPJ, CNC e Simples.
+3. **Se a E0014 vem em 400** e se a resposta de duplicidade traz a chave. O sistema não depende disso: consulta por
+   `GET /dps/{id}`.
